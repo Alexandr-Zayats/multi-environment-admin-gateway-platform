@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "admin-gateway.fullname" . }}-rbac
+  labels:
+    {{- include "admin-gateway.labels" . | nindent 4 }}
+data:
+  rbac.yaml: |-
+    {{- toYaml .Values.rbac | nindent 4 }}

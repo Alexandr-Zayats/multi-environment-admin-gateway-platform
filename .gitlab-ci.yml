@@ -1,0 +1,175 @@
+---
+include:
+  - local: '.deploy/stages/main.yaml'
+
+# ── Cache ──────────────────────────────────────────────────────────────────
+# Two independent caches: Go modules (keyed on go.sum) and npm (package-lock).
+cache:
+  - key:
+      files: ['go.sum']
+      prefix: "go-${CI_PROJECT_ID}"
+    paths: ['.go-cache/']
+    policy: pull-push
+    when: always
+  - key:
+      files: ['web/package-lock.json']
+      prefix: "npm-${CI_PROJECT_ID}"
+    paths: ['web/node_modules/']
+    policy: pull-push
+    when: always
+
+# ── Test (three parallel jobs) ─────────────────────────────────────────────
+# Split by image to avoid Go toolchain version conflicts:
+#   lint:go  — golangci/golangci-lint:latest-alpine bundles a matching Go
+#   test:go  — golang:1.25-alpine for unit tests
+#   test:web — node:22-alpine for ESLint + format + unit tests
+# `build` waits for all three.
+
+lint:go:
+  image: golangci/golangci-lint:latest-alpine
+  variables:
+    GOPATH: '${CI_PROJECT_DIR}/.go-cache'
+    GOLANGCI_LINT_CACHE: '${CI_PROJECT_DIR}/.go-cache/golangci-lint'
+  script:
+    - golangci-lint run ./...
+
+test:go:
+  image: golang:1.25-alpine
+  variables:
+    GOPATH: '${CI_PROJECT_DIR}/.go-cache'
+  script:
+    - go test ./... -count=1
+
+test:web:
+  image: node:22-alpine
+  before_script:
+    - cd web && npm ci --prefer-offline
+  script:
+    - npm run lint
+    - npm run format:check
+    - npm run test:unit
+
+# ── Build ──────────────────────────────────────────────────────────────────
+# Compile Go binary and Next.js bundle; artifacts feed the kaniko jobs.
+build:
+  image: golang:1.25-alpine
+  variables:
+    GOPATH: '${CI_PROJECT_DIR}/.go-cache'
+  needs:
+    - job: 'lint:go'
+      artifacts: false
+    - job: 'test:go'
+      artifacts: false
+    - job: 'test:web'
+      artifacts: false
+  before_script:
+    - apk add --no-cache nodejs npm
+    - cd web && npm ci --prefer-offline && cd ..
+  script:
+    - CGO_ENABLED=0 GOOS=linux go build -o bin/gateway ./cmd/gateway
+    - cd web && npm run build
+  artifacts:
+    paths:
+      - bin/gateway
+      - web/.next/
+      - web/public/
+    expire_in: 2 hours
+
+# ── Build images (dev / test-latest) ──────────────────────────────────────
+# Triggered when $BUILD_IMAGE == "true".
+# Builds both API and Web images from source using kaniko.
+
+build:image:api:
+  variables:
+    APPLICATION: 'api'
+    DOCKER_FILE: '.deploy/Dockerfile'
+  extends: ['.build:image:kanico']
+  needs:
+    - job: 'build'
+      artifacts: true
+  rules:
+    - if: '$BUILD_IMAGE == "true"'
+
+build:image:web:
+  variables:
+    APPLICATION: 'web'
+    DOCKER_FILE: 'web/Dockerfile'
+  extends: ['.build:image:kanico']
+  needs:
+    - job: 'build'
+      artifacts: true
+  rules:
+    - if: '$BUILD_IMAGE == "true"'
+
+# ── Staging promotion (test-latest → stg-latest) ──────────────────────────
+# Triggered when $NEW_IMAGE_TAG == "true".
+# Re-tags the tested image — no source rebuild.
+
+stg:image:api:
+  variables:
+    APPLICATION: 'api'
+    DOCKER_FILE: '.deploy/Dockerfile.release'
+    BUILD_ARGS: '--build-arg BASE_IMAGE=${AWS_ECR_REGISTRY}/${CONTAINER_PREFIX}/api:test-latest'
+  extends: ['.build:image:kanico']
+  rules:
+    - if: '$NEW_IMAGE_TAG == "true"'
+
+stg:image:web:
+  variables:
+    APPLICATION: 'web'
+    DOCKER_FILE: '.deploy/Dockerfile.release'
+    BUILD_ARGS: '--build-arg BASE_IMAGE=${AWS_ECR_REGISTRY}/${CONTAINER_PREFIX}/web:test-latest'
+  extends: ['.build:image:kanico']
+  rules:
+    - if: '$NEW_IMAGE_TAG == "true"'
+
+# ── Production gate ────────────────────────────────────────────────────────
+deploy:prod:approve:
+  stage: 'prod:approve'
+  script: echo "Starting production deployment"
+  when: manual
+  allow_failure: false
+  rules:
+    - if: '$PREPARE_PROD == "true"'
+
+# ── Production promotion (stg-latest → prod) ──────────────────────────────
+# Triggered when $PREPARE_PROD == "true", gated by manual approval above.
+
+prod:image:api:
+  stage: 'prod:build'
+  variables:
+    APPLICATION: 'api'
+    DOCKER_FILE: '.deploy/Dockerfile.release'
+    BUILD_ARGS: '--build-arg BASE_IMAGE=${AWS_ECR_REGISTRY}/${CONTAINER_PREFIX}/api:stg-latest'
+  extends:
+    - '.vars:prod'
+    - '.build:image:kanico'
+  needs: ['deploy:prod:approve']
+  rules:
+    - if: '$PREPARE_PROD == "true"'
+
+prod:image:web:
+  stage: 'prod:build'
+  variables:
+    APPLICATION: 'web'
+    DOCKER_FILE: '.deploy/Dockerfile.release'
+    BUILD_ARGS: '--build-arg BASE_IMAGE=${AWS_ECR_REGISTRY}/${CONTAINER_PREFIX}/web:stg-latest'
+  extends:
+    - '.vars:prod'
+    - '.build:image:kanico'
+  needs: ['deploy:prod:approve']
+  rules:
+    - if: '$PREPARE_PROD == "true"'
+
+# ── Deploy via FluxCD ──────────────────────────────────────────────────────
+# Triggered when $DEPLOY == "true".
+# Waits for Flux to reconcile the HelmRelease in the target namespace.
+deploy:
+  environment: '${ENV}'
+  dependencies: []
+  variables:
+    APPLICATION: 'admin-gateway'
+    APP_NAMESPACE: 'admin-gateway'
+  extends: ['.wait_for_flux']
+  rules:
+    - if: '$DEPLOY == "true1"'

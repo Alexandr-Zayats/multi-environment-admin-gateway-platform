@@ -1,0 +1,14 @@
+.git
+.gitignore
+.dockerignore
+
+web/node_modules
+web/.next
+web/test-results
+web/playwright-report
+
+node_modules
+coverage
+dist
+tmp
+*.log

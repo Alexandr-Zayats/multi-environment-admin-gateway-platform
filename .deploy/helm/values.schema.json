@@ -1,0 +1,740 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "Admin Gateway Helm Values",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["image", "rbac"],
+  "properties": {
+
+    "replicaCount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Number of API pod replicas"
+    },
+
+    "image": {
+      "type": "object",
+      "description": "API container image configuration",
+      "required": ["repository", "tag"],
+      "additionalProperties": false,
+      "properties": {
+        "repository": { "type": "string", "minLength": 1, "description": "Container image repository URL" },
+        "name":       { "type": "string", "description": "Logical image name used in labels" },
+        "tag":        { "type": "string", "description": "Image tag; set to git SHA in CI" },
+        "pullPolicy": { "type": "string", "enum": ["Always", "IfNotPresent", "Never"] }
+      }
+    },
+
+    "web": {
+      "type": "object",
+      "description": "Next.js frontend deployment configuration",
+      "additionalProperties": false,
+      "properties": {
+        "enabled":          { "type": "boolean" },
+        "nameOverride":     { "type": "string" },
+        "fullnameOverride": { "type": "string" },
+        "replicaCount":     { "type": "integer", "minimum": 1 },
+        "image": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "repository": { "type": "string", "minLength": 1 },
+            "name":       { "type": "string" },
+            "tag":        { "type": "string" },
+            "pullPolicy": { "type": "string", "enum": ["Always", "IfNotPresent", "Never"] }
+          }
+        },
+        "service": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type":       { "type": "string", "enum": ["ClusterIP", "NodePort", "LoadBalancer"] },
+            "port":       { "type": "integer", "minimum": 1, "maximum": 65535 },
+            "targetPort": { "type": "integer", "minimum": 1, "maximum": 65535 }
+          }
+        },
+        "env": {
+          "type": "object",
+          "description": "Static environment variables for the Next.js container",
+          "additionalProperties": { "type": "string" }
+        },
+        "extraEnv": { "type": "array" },
+        "resources": { "type": "object" },
+        "readinessProbe": { "type": "object" },
+        "livenessProbe":  { "type": "object" },
+        "envFrom": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "secrets":    { "type": "array" },
+            "configMaps": { "type": "array" }
+          }
+        },
+        "ingress": { "type": "object" },
+        "autoscaling": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled":                          { "type": "boolean" },
+            "minReplicas":                      { "type": "integer", "minimum": 1 },
+            "maxReplicas":                      { "type": "integer", "minimum": 1 },
+            "targetCPUUtilizationPercentage":    { "type": "integer", "minimum": 0, "maximum": 100 },
+            "targetMemoryUtilizationPercentage": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "behavior":                         { "type": "object" }
+          }
+        },
+        "podDisruptionBudget": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled":        { "type": "boolean" },
+            "minAvailable":   { "type": ["integer", "string"] },
+            "maxUnavailable": { "type": ["integer", "string"] }
+          }
+        }
+      }
+    },
+
+    "service": {
+      "type": "object",
+      "description": "Kubernetes Service for the API",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "type": "string", "enum": ["ClusterIP", "NodePort", "LoadBalancer"] },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+      }
+    },
+
+    "ingress": {
+      "type": "object",
+      "description": "Ingress for the API (ALB or nginx)",
+      "additionalProperties": false,
+      "properties": {
+        "enabled":     { "type": "boolean" },
+        "className":   { "type": "string" },
+        "internal":    { "type": "boolean" },
+        "annotations": { "type": "object", "additionalProperties": { "type": "string" } },
+        "hosts":       { "type": "array" },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path":     { "type": "string" },
+              "pathType": { "type": "string", "enum": ["Prefix", "Exact", "ImplementationSpecific"] }
+            }
+          }
+        },
+        "tls": { "type": "array" }
+      }
+    },
+
+    "resources": {
+      "type": "object",
+      "description": "Kubernetes resource requests and limits for the API pod"
+    },
+
+    "autoscaling": {
+      "type": "object",
+      "description": "Horizontal Pod Autoscaler for the API deployment",
+      "additionalProperties": false,
+      "properties": {
+        "enabled":                          { "type": "boolean" },
+        "minReplicas":                      { "type": "integer", "minimum": 1 },
+        "maxReplicas":                      { "type": "integer", "minimum": 1 },
+        "targetCPUUtilizationPercentage":    { "type": "integer", "minimum": 0, "maximum": 100 },
+        "targetMemoryUtilizationPercentage": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "behavior":                         { "type": "object" }
+      }
+    },
+
+    "podDisruptionBudget": {
+      "type": "object",
+      "description": "Pod disruption budget for the API deployment",
+      "additionalProperties": false,
+      "properties": {
+        "enabled":        { "type": "boolean" },
+        "minAvailable":   { "type": ["integer", "string"] },
+        "maxUnavailable": { "type": ["integer", "string"] }
+      }
+    },
+
+    "serviceMonitor": {
+      "type": "object",
+      "description": "Prometheus ServiceMonitor scrape configuration",
+      "additionalProperties": false,
+      "properties": {
+        "enabled":       { "type": "boolean" },
+        "labels":        { "type": "object" },
+        "port":          { "type": "string" },
+        "interval":      { "type": "string", "description": "Scrape interval, e.g. 30s" },
+        "scrapeTimeout": { "type": "string" },
+        "scheme":        { "type": "string", "enum": ["http", "https"] },
+        "path":          { "type": "string" },
+        "namespace":     { "type": "string" },
+        "honorLabels":   { "type": "boolean" }
+      }
+    },
+
+    "prometheusRule": {
+      "type": "object",
+      "description": "PrometheusRule for alerting when the Kubernetes informer stalls",
+      "additionalProperties": false,
+      "properties": {
+        "enabled":                              { "type": "boolean" },
+        "labels":                               { "type": "object" },
+        "namespace":                            { "type": "string" },
+        "informerLastEventAgeThresholdSeconds": {
+          "type": "number",
+          "minimum": 1,
+          "description": "Fire alert when no informer events received for this many seconds"
+        },
+        "for":         { "type": "string", "minLength": 1, "description": "Prometheus `for` duration, e.g. 5m" },
+        "severity":    { "type": "string", "minLength": 1 },
+        "extraLabels": { "type": "object" },
+        "annotations": { "type": "object" }
+      }
+    },
+
+    "networkPolicy": {
+      "type": "object",
+      "description": "NetworkPolicy for the API pod",
+      "additionalProperties": false,
+      "properties": {
+        "enabled":     { "type": "boolean" },
+        "policyTypes": { "type": "array", "items": { "type": "string" } },
+        "ingress":     { "type": "array" },
+        "egress":      { "type": "array" }
+      }
+    },
+
+    "envFrom": {
+      "type": "object",
+      "description": "Secrets and ConfigMaps to source environment variables from",
+      "additionalProperties": false,
+      "properties": {
+        "secrets":    { "type": "array" },
+        "configMaps": { "type": "array" }
+      }
+    },
+
+    "imagePullSecrets": {
+      "type": "array",
+      "description": "Image pull secrets for private ECR / Docker Hub registries",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+
+    "phpMyAdmin": {
+      "type": "object",
+      "description": "Embedded phpMyAdmin deployment (optional)",
+      "additionalProperties": false,
+      "properties": {
+        "enabled":              { "type": "boolean" },
+        "nameOverride":         { "type": "string" },
+        "fullnameOverride":     { "type": "string" },
+        "replicaCount":         { "type": "integer", "minimum": 1 },
+        "image":                { "type": "object" },
+        "service":              { "type": "object" },
+        "serviceAccount":       { "type": "object" },
+        "securityContext":      { "type": "object" },
+        "podSecurityContext":   { "type": "object" },
+        "env":                  { "type": "object", "additionalProperties": { "type": "string" } },
+        "envFromSecretRefs":    { "type": "array" },
+        "envFromConfigMapRefs": { "type": "array" },
+        "extraEnv":             { "type": "array" },
+        "resources":            { "type": "object" },
+        "readinessProbe":       { "type": "object" },
+        "livenessProbe":        { "type": "object" }
+      }
+    },
+
+    "mysqlConsole": {
+      "type": "object",
+      "description": "MySQL console session proxy configuration",
+      "additionalProperties": false,
+      "properties": {
+        "enabled":                 { "type": "boolean" },
+        "pod_namespace":           { "type": "string" },
+        "image":                   { "type": "string", "description": "Full image reference for the spawned phpMyAdmin pod" },
+        "image_pull_policy":       { "type": "string", "enum": ["Always", "IfNotPresent", "Never"] },
+        "gateway_host":            { "type": "string", "description": "Public gateway host used to build phpMyAdmin PMA_ABSOLUTE_URI" },
+        "mysql_port":              { "type": "integer", "minimum": 1 },
+        "idle_timeout":            { "type": "string" },
+        "cleanup_interval":        { "type": "string" },
+        "readiness_timeout":       { "type": "string" },
+        "secret_namespace":        { "type": "string" },
+        "phpmyadmin_service":      { "type": "string" },
+        "phpmyadmin_namespace":    { "type": "string" },
+        "phpmyadmin_port":         { "type": "integer", "minimum": 1 },
+        "secret_name":             { "type": "string" },
+        "secret_name_template":    { "type": "string" },
+        "secret_user_key":         { "type": "string" },
+        "secret_password_key":     { "type": "string" },
+        "default_username":        { "type": "string" },
+        "session_ttl":             { "type": "string" }
+      }
+    },
+
+    "mongoExpress": {
+      "type": "object",
+      "description": "Embedded Mongo Express deployment (optional)",
+      "additionalProperties": false,
+      "properties": {
+        "enabled":              { "type": "boolean" },
+        "nameOverride":         { "type": "string" },
+        "fullnameOverride":     { "type": "string" },
+        "replicaCount":         { "type": "integer", "minimum": 1 },
+        "image":                { "type": "object" },
+        "service":              { "type": "object" },
+        "serviceAccount":       { "type": "object" },
+        "securityContext":      { "type": "object" },
+        "podSecurityContext":   { "type": "object" },
+        "mongodb": {
+          "type": "object",
+          "properties": {
+            "uri":         { "type": "string" },
+            "server":      { "type": "string" },
+            "port":        { "type": "integer" },
+            "database":    { "type": "string" },
+            "credentials": { "type": "object" }
+          }
+        },
+        "env":                  { "type": "object", "additionalProperties": { "type": "string" } },
+        "envFromSecretRefs":    { "type": "array" },
+        "envFromConfigMapRefs": { "type": "array" },
+        "extraEnv":             { "type": "array" },
+        "resources":            { "type": "object" },
+        "readinessProbe":       { "type": "object" },
+        "livenessProbe":        { "type": "object" }
+      }
+    },
+
+    "mongoConsole": {
+      "type": "object",
+      "description": "Mongo console session proxy configuration",
+      "additionalProperties": false,
+      "properties": {
+        "enabled":              { "type": "boolean" },
+        "pod_namespace":        { "type": "string" },
+        "secret_namespace":     { "type": "string" },
+        "image":                { "type": "string", "description": "Full image reference for the mongo-express sidecar" },
+        "image_pull_policy":    { "type": "string", "enum": ["Always", "IfNotPresent", "Never"] },
+        "mongo_port":           { "type": "integer", "minimum": 1 },
+        "mongo_database":       { "type": "string" },
+        "secret_name":          { "type": "string" },
+        "secret_name_template": { "type": "string" },
+        "secret_user_key":      { "type": "string" },
+        "secret_password_key":  { "type": "string" },
+        "secret_database_key":  { "type": "string" },
+        "default_username":     { "type": "string" },
+        "session_ttl":          { "type": "string" },
+        "idle_timeout":         { "type": "string" },
+        "cleanup_interval":     { "type": "string" },
+        "readiness_timeout":    { "type": "string" }
+      }
+    },
+
+    "rabbitmqConsole": {
+      "type": "object",
+      "description": "RabbitMQ management console session proxy configuration",
+      "additionalProperties": false,
+      "properties": {
+        "enabled":              { "type": "boolean" },
+        "secret_name":          { "type": "string" },
+        "secret_name_template": { "type": "string" },
+        "secret_namespace":     { "type": "string" },
+        "secret_user_key":      { "type": "string" },
+        "secret_password_key":  { "type": "string" },
+        "default_username":     { "type": "string" },
+        "session_ttl":          { "type": "string" }
+      }
+    },
+
+    "redisConsole": {
+      "type": "object",
+      "description": "Redis console session proxy configuration",
+      "additionalProperties": false,
+      "properties": {
+        "enabled":              { "type": "boolean" },
+        "pod_namespace":        { "type": "string" },
+        "image":                { "type": "string" },
+        "image_pull_policy":    { "type": "string", "enum": ["Always", "IfNotPresent", "Never"] },
+        "redis_port":           { "type": "integer", "minimum": 1 },
+        "secret_name":          { "type": "string" },
+        "secret_name_template": { "type": "string" },
+        "secret_namespace":     { "type": "string" },
+        "secret_password_key":  { "type": "string" },
+        "secret_username_key":  { "type": "string" },
+        "session_ttl":          { "type": "string" },
+        "idle_timeout":         { "type": "string" },
+        "cleanup_interval":     { "type": "string" },
+        "readiness_timeout":    { "type": "string" }
+      }
+    },
+
+    "postgresqlConsole": {
+      "type": "object",
+      "description": "PostgreSQL console session proxy configuration",
+      "additionalProperties": false,
+      "properties": {
+        "enabled":              { "type": "boolean" },
+        "pod_namespace":        { "type": "string" },
+        "image":                { "type": "string" },
+        "image_pull_policy":    { "type": "string", "enum": ["Always", "IfNotPresent", "Never"] },
+        "pg_port":              { "type": "integer", "minimum": 1 },
+        "default_database":     { "type": "string" },
+        "secret_name":          { "type": "string" },
+        "secret_name_template": { "type": "string" },
+        "secret_namespace":     { "type": "string" },
+        "secret_user_key":      { "type": "string" },
+        "secret_password_key":  { "type": "string" },
+        "secret_database_key":  { "type": "string" },
+        "default_username":     { "type": "string" },
+        "session_ttl":          { "type": "string" },
+        "idle_timeout":         { "type": "string" },
+        "cleanup_interval":     { "type": "string" },
+        "readiness_timeout":    { "type": "string" }
+      }
+    },
+
+    "discovery": {
+      "type": "object",
+      "description": "Kubernetes service discovery and namespace grouping configuration",
+      "additionalProperties": false,
+      "properties": {
+        "grouping": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled":   { "type": "boolean", "description": "Group namespaces sharing a common prefix into one logical environment" },
+            "separator": { "type": "string", "minLength": 1, "description": "Separator character used to split the namespace prefix, e.g. '-'" }
+          }
+        },
+        "informerWatchdogThresholdMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60,
+          "description": "Restart informer if no events received for this many minutes"
+        },
+        "cacheRefreshIntervalSeconds": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 300,
+          "description": "Proxy route cache background refresh interval in seconds"
+        }
+      }
+    },
+
+    "session": {
+      "type": "object",
+      "description": "Session store backend configuration",
+      "additionalProperties": false,
+      "properties": {
+        "backend": {
+          "type": "string",
+          "enum": ["memory", "redis"],
+          "description": "Use 'memory' for single-replica deployments; 'redis' for HA"
+        },
+        "keyPrefix": {
+          "type": "string",
+          "description": "Key prefix for Redis session entries"
+        },
+        "redis": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "address":  { "type": "string", "description": "Redis address, e.g. redis:6379" },
+            "username": { "type": "string" },
+            "password": { "type": "string" },
+            "passwordSecretRef": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string" },
+                "key":  { "type": "string" }
+              }
+            },
+            "db":  { "type": "integer", "minimum": 0 },
+            "tls": { "type": "boolean" }
+          }
+        }
+      }
+    },
+
+    "secrets": {
+      "type": "object",
+      "description": "In-process secrets cache configuration",
+      "additionalProperties": false,
+      "properties": {
+        "cache_ttl": { "type": "string", "description": "TTL for secrets cache entries, e.g. 5m" }
+      }
+    },
+
+    "audit": {
+      "type": "object",
+      "description": "Audit log shipping configuration",
+      "additionalProperties": false,
+      "properties": {
+        "enabled":       { "type": "boolean" },
+        "buffer_size":   { "type": "integer", "minimum": 1 },
+        "http_endpoint": { "type": "string" },
+        "http_timeout":  { "type": "string" },
+        "http_headers":  { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+
+    "envFromConfig": {
+      "type": "object",
+      "description": "Static key=value pairs injected as env vars via ConfigMap",
+      "additionalProperties": { "type": "string" }
+    },
+
+    "podAnnotations": {
+      "type": "object",
+      "description": "Annotations added to the API pod template",
+      "additionalProperties": { "type": "string" }
+    },
+
+    "nodeSelector": {
+      "type": "object",
+      "description": "Node selector labels for the API pod",
+      "additionalProperties": { "type": "string" }
+    },
+
+    "tolerations": {
+      "type": "array",
+      "description": "Tolerations for the API pod"
+    },
+
+    "affinity": {
+      "type": "object",
+      "description": "Affinity / anti-affinity rules for the API pod"
+    },
+
+    "serviceAccount": {
+      "type": "object",
+      "description": "Kubernetes ServiceAccount for the API pod",
+      "additionalProperties": false,
+      "properties": {
+        "create": { "type": "boolean" },
+        "name":   { "type": "string" }
+      }
+    },
+
+    "kubernetesRbac": {
+      "type": "object",
+      "description": "ClusterRole and ClusterRoleBinding for Kubernetes API read access",
+      "additionalProperties": false,
+      "properties": {
+        "create": { "type": "boolean" }
+      }
+    },
+
+    "auth": {
+      "type": "object",
+      "description": "OIDC / OAuth2 authentication provider configuration",
+      "additionalProperties": true,
+      "properties": {
+        "enabled":          { "type": "boolean" },
+        "default_provider": { "type": "string" },
+        "providers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "name":          { "type": "string" },
+              "type":          { "type": "string" },
+              "issuer_url":    { "type": "string" },
+              "client_id":     { "type": "string" },
+              "client_secret": { "type": "string" },
+              "redirect_url":  { "type": "string" }
+            }
+          }
+        },
+        "issuer_url":       { "type": "string", "minLength": 1 },
+        "client_id":        { "type": "string" },
+        "client_secret":    { "type": "string" },
+        "redirect_url":     { "type": "string", "minLength": 1 },
+        "cookie_secret":    { "type": "string" },
+        "csrf_secret":      { "type": "string" },
+        "session_ttl":      { "type": "string", "minLength": 1 },
+        "allowed_domains": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "cookie_secure":    { "type": "boolean" },
+        "success_redirect": { "type": "string" },
+        "logout_redirect":  { "type": "string" }
+      }
+    },
+
+    "rbacRuntime": {
+      "type": "object",
+      "description": "Runtime RBAC enforcement flags",
+      "additionalProperties": false,
+      "properties": {
+        "enabled":             { "type": "boolean" },
+        "default_role":        { "type": "string", "description": "Role assigned to authenticated users with no explicit team match" },
+        "config_file_enabled": { "type": "boolean" }
+      }
+    },
+
+    "rbac": {
+      "type": "object",
+      "description": "RBAC role definitions and team membership",
+      "required": ["ownershipLabelKey", "roles", "teams"],
+      "additionalProperties": false,
+      "properties": {
+        "ownershipLabelKey": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Kubernetes label key that maps a namespace to its owning team, e.g. envpilot.io/team"
+        },
+        "roles": {
+          "type": "object",
+          "description": "Named roles with tool-level access grants",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["canViewAllEnvironments", "allowedTools"],
+            "additionalProperties": false,
+            "properties": {
+              "canViewAllEnvironments": {
+                "type": "boolean",
+                "description": "Whether this role sees all environments regardless of team namespace ownership"
+              },
+              "allowedTools": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "uniqueItems": true,
+                "description": "Tool kinds this role may launch: mysql, mongodb, rabbitmq, admin-ui, logs"
+              }
+            }
+          }
+        },
+        "teams": {
+          "type": "object",
+          "description": "Teams with assigned role and member roster",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["role", "members", "googleGroups"],
+            "additionalProperties": false,
+            "properties": {
+              "role": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Name of the RBAC role assigned to all members of this team"
+              },
+              "members": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "uniqueItems": true,
+                "description": "Individual email addresses granted team membership"
+              },
+              "googleGroups": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "uniqueItems": true,
+                "description": "Google Workspace group email addresses whose members inherit team access"
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "securityContext": {
+      "type": "object",
+      "description": "Security context for the API container",
+      "additionalProperties": true,
+      "properties": {
+        "runAsNonRoot": { "type": "boolean" },
+        "runAsUser":    { "type": "integer", "minimum": 1 },
+        "runAsGroup":   { "type": "integer", "minimum": 0 }
+      }
+    },
+
+    "startupProbe": {
+      "type": "object",
+      "description": "Startup probe for the API container — gates liveness/readiness until process is ready",
+      "additionalProperties": false,
+      "properties": {
+        "path":                { "type": "string" },
+        "initialDelaySeconds": { "type": "integer", "minimum": 0 },
+        "periodSeconds":       { "type": "integer", "minimum": 1 },
+        "timeoutSeconds":      { "type": "integer", "minimum": 1 },
+        "failureThreshold":    { "type": "integer", "minimum": 1 }
+      }
+    },
+
+    "readinessProbe": {
+      "type": "object",
+      "description": "Readiness probe for the API container",
+      "additionalProperties": false,
+      "properties": {
+        "path":                { "type": "string" },
+        "initialDelaySeconds": { "type": "integer", "minimum": 0 },
+        "periodSeconds":       { "type": "integer", "minimum": 1 },
+        "timeoutSeconds":      { "type": "integer", "minimum": 1 },
+        "failureThreshold":    { "type": "integer", "minimum": 1 }
+      }
+    },
+
+    "livenessProbe": {
+      "type": "object",
+      "description": "Liveness probe for the API container",
+      "additionalProperties": false,
+      "properties": {
+        "path":                { "type": "string" },
+        "initialDelaySeconds": { "type": "integer", "minimum": 0 },
+        "periodSeconds":       { "type": "integer", "minimum": 1 },
+        "timeoutSeconds":      { "type": "integer", "minimum": 1 },
+        "failureThreshold":    { "type": "integer", "minimum": 1 }
+      }
+    },
+
+    "config": {
+      "type": "object",
+      "description": "Application runtime configuration mounted into the container",
+      "additionalProperties": true,
+      "properties": {
+        "server": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+          }
+        },
+        "kubernetes": {
+          "type": "object",
+          "description": "Kubernetes informer watchdog settings",
+          "additionalProperties": true,
+          "properties": {
+            "informer_watchdog_enabled":    { "type": "boolean" },
+            "informer_watchdog_interval":   { "type": "string", "minLength": 1, "description": "How often the watchdog checks for stale events, e.g. 1m" },
+            "informer_watchdog_stale_after": { "type": "string", "minLength": 1, "description": "Restart informer if no events received for this duration, e.g. 10m" }
+          }
+        },
+        "proxy": {
+          "type": "object",
+          "description": "Proxy routing mode configuration",
+          "additionalProperties": true,
+          "properties": {
+            "admin_route_mode":           { "type": "string", "enum": ["path-prefix", "subdomain"] },
+            "admin_route_host":           { "type": "string" },
+            "admin_tools_cookie_domain":  { "type": "string" }
+          }
+        }
+      }
+    }
+
+  }
+}

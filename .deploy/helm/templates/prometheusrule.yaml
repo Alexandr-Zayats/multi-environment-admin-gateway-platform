@@ -1,0 +1,64 @@
+{{- if .Values.prometheusRule.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "admin-gateway.fullname" . }}
+  {{- if .Values.prometheusRule.namespace }}
+  namespace: {{ .Values.prometheusRule.namespace }}
+  {{- end }}
+  labels:
+    {{- include "admin-gateway.labels" . | nindent 4 }}
+    {{- with .Values.prometheusRule.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+    - name: admin-gateway.informer
+      rules:
+        - alert: AdminGatewayInformerStale
+          expr: gateway_informer_last_event_age_seconds > {{ .Values.prometheusRule.informerLastEventAgeThresholdSeconds }}
+          for: 2m
+          labels:
+            severity: {{ .Values.prometheusRule.severity | quote }}
+            {{- with .Values.prometheusRule.extraLabels }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          annotations:
+            summary: Admin Gateway informer has stale Kubernetes watch events
+            description: Informer {{ "{{ $labels.informer }}" }} has not observed Kubernetes watch events for {{ "{{ $value }}" }} seconds.
+            {{- with .Values.prometheusRule.annotations }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+        - alert: AdminGatewayInformerNotSynced
+          expr: gateway_informer_synced == 0
+          for: 5m
+          labels:
+            severity: critical
+            {{- with .Values.prometheusRule.extraLabels }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          annotations:
+            summary: Admin Gateway informer is not synced
+            description: Informer {{ "{{ $labels.informer }}" }} has not completed its initial sync.
+            {{- with .Values.prometheusRule.annotations }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+    - name: admin-gateway.proxy-cache
+      rules:
+        - alert: AdminGatewayProxyCacheMissRateHigh
+          expr: |
+            rate(gateway_proxy_cache_misses_total[5m]) /
+            clamp_min(rate(gateway_proxy_cache_hits_total[5m]) + rate(gateway_proxy_cache_misses_total[5m]), 0.0001) > 0.3
+          for: 10m
+          labels:
+            severity: {{ .Values.prometheusRule.severity | quote }}
+            {{- with .Values.prometheusRule.extraLabels }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          annotations:
+            summary: Admin Gateway proxy cache miss rate is high
+            description: Proxy cache miss ratio has exceeded 30% for 10 minutes.
+            {{- with .Values.prometheusRule.annotations }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+{{- end }}

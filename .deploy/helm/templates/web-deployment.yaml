@@ -1,0 +1,87 @@
+{{- if .Values.web.enabled }}
+{{- $gatewayURL := (index .Values.web.env "NEXT_PUBLIC_GATEWAY_API_URL") | default "" }}
+{{- $apiBase := (index .Values.web.env "NEXT_PUBLIC_API_BASE") | default "/api" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "admin-gateway.web.fullname" . }}
+  labels:
+    {{- include "admin-gateway.web.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.web.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "admin-gateway.web.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "admin-gateway.web.selectorLabels" . | nindent 8 }}
+      annotations:
+        {{- toYaml .Values.podAnnotations | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "admin-gateway.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.securityContext | nindent 8 }}
+      {{- if .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- range .Values.imagePullSecrets }}
+        - name: {{ include "admin-gateway.refName" . }}
+        {{- end }}
+      {{- end }}
+      containers:
+        - name: web
+          image: {{ include "admin-gateway.image" (dict "image" .Values.web.image "defaultTag" (.Values.web.image.tag | default .Chart.AppVersion)) }}
+          imagePullPolicy: {{ .Values.web.image.pullPolicy }}
+          {{- if or (len .Values.web.envFrom.secrets) (len .Values.web.envFrom.configMaps) }}
+          envFrom:
+            {{- range .Values.web.envFrom.secrets }}
+            - secretRef:
+                name: {{ include "admin-gateway.refName" . }}
+            {{- end }}
+            {{- range .Values.web.envFrom.configMaps }}
+            - configMapRef:
+                name: {{ include "admin-gateway.refName" . }}
+            {{- end }}
+          {{- end }}
+          env:
+            - name: NEXT_PUBLIC_GATEWAY_API_URL
+              value: "{{ $gatewayURL }}"
+            - name: NEXT_PUBLIC_API_BASE
+              value: "{{ $apiBase }}"
+            {{- range $key, $value := .Values.web.env }}
+            {{- if not (or (eq $key "NEXT_PUBLIC_GATEWAY_API_URL") (eq $key "NEXT_PUBLIC_API_BASE")) }}
+            - name: {{ $key }}
+              value: "{{ $value }}"
+            {{- end }}
+            {{- end }}
+            {{- range .Values.web.extraEnv }}
+            {{- if hasKey . "name" }}
+            - name: {{ .name }}
+              value: "{{ .value }}"
+            {{- end }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.web.service.targetPort }}
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.web.readinessProbe.path }}
+              port: http
+            periodSeconds: {{ .Values.web.readinessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.web.readinessProbe.timeoutSeconds }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.web.livenessProbe.path }}
+              port: http
+            periodSeconds: {{ .Values.web.livenessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.web.livenessProbe.timeoutSeconds }}
+          resources:
+            {{- toYaml .Values.web.resources | nindent 12 }}
+      nodeSelector:
+        {{- toYaml .Values.nodeSelector | nindent 8 }}
+      tolerations:
+        {{- toYaml .Values.tolerations | nindent 8 }}
+      affinity:
+        {{- toYaml .Values.affinity | nindent 8 }}
+{{- end }}

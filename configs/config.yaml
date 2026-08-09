@@ -1,0 +1,160 @@
+server:
+  host: 0.0.0.0
+  port: 8080
+  read_timeout: 5s
+  write_timeout: 10s
+  idle_timeout: 120s
+app:
+  name: admin-gateway
+  environment: development
+logging:
+  level: info
+instance: local
+kubernetes:
+  enabled: true
+  retry_max: 5
+  retry_delay: 1s
+  connect_timeout: 5s
+  master_url: ""
+  kubeconfig: ""
+  informer_watchdog_enabled: true
+  informer_watchdog_interval: 1m
+  informer_watchdog_stale_after: 2m
+auth:
+  enabled: false
+  issuer_url: "https://accounts.google.com"
+  redirect_url: "http://localhost:8080/api/auth/callback"
+  client_id: ""
+  client_secret: ""
+  cookie_secret: "change-me-please-set-secure-random-32-byte-value"
+  csrf_secret: ""
+  session_ttl: 24h
+  allowed_domains:
+    - "example.org"
+    - "example.com"
+    - "example.net"
+  cookie_secure: false
+  success_redirect: "/"
+  logout_redirect: "/"
+
+rbac:
+  enabled: false
+  default_role: readonly
+  users:
+    - email: "admin@example.org"
+      role: admin
+      teams:
+        - "*"
+    - email: "alexandr@example.net"
+      role: admin
+      teams:
+        - "*"
+
+mysql_console:
+  enabled: false
+  pod_namespace: ""
+  gateway_host: ""
+  phpmyadmin_service: ""
+  phpmyadmin_namespace: ""
+  phpmyadmin_port: 80
+  secret_name: ""
+  secret_name_template: ""
+  secret_user_key: "username"
+  secret_password_key: "password"
+  session_ttl: "10m"
+
+mongo_console:
+  enabled: false
+  pod_namespace: ""
+  image: "mongo-express:1.0.2-20"
+  image_pull_policy: "IfNotPresent"
+  mongo_port: 27017
+  mongo_database: "admin"
+  secret_name: ""
+  secret_name_template: ""
+  secret_user_key: "username"
+  secret_password_key: "password"
+  secret_database_key: ""
+  default_username: ""
+  session_ttl: "10m"
+  idle_timeout: "15m"
+  cleanup_interval: "30s"
+  readiness_timeout: "60s"
+
+rabbitmq_console:
+  enabled: true
+  secret_name: "rabbitmq"
+  secret_name_template: ""
+  secret_namespace: ""
+  secret_user_key: "username"
+  secret_password_key: "rabbitmq-password"
+  default_username: "cms"
+  session_ttl: "10m"
+
+redis_console:
+  enabled: false
+  pod_namespace: ""
+  image: "ghcr.io/joeferner/redis-commander:0.9.1"
+  image_pull_policy: "IfNotPresent"
+  redis_port: 6379
+  secret_name: "redis"
+  secret_name_template: ""
+  secret_namespace: ""
+  secret_username_key: "username"
+  secret_password_key: "redis-password"
+  session_ttl: "10m"
+  idle_timeout: "15m"
+  cleanup_interval: "30s"
+  readiness_timeout: "60s"
+
+postgresql_console:
+  enabled: false
+  pod_namespace: ""
+  image: "sosedoff/pgweb:0.15.0"
+  image_pull_policy: "IfNotPresent"
+  pg_port: 5432
+  default_database: "postgres"
+  secret_name: "postgresql"
+  secret_name_template: ""
+  secret_namespace: ""
+  secret_user_key: "username"
+  secret_password_key: "password"
+  secret_database_key: "database"
+  default_username: "demo-platform"
+  session_ttl: "10m"
+  idle_timeout: "15m"
+  cleanup_interval: "30s"
+  readiness_timeout: "60s"
+
+proxy:
+  enabled: true
+  base_path: "/api/proxy"
+  admin_route_mode: "path-prefix"
+  admin_route_host: "admin.tools.example.com"
+  admin_tools_cookie_domain: "admin.tools.example.com"
+  request_timeout: "30s"
+  dial_timeout: "5s"
+  response_header_timeout: "10s"
+  idle_conn_timeout: "90s"
+  keep_alive: "30s"
+  max_idle_conns: 100
+  max_conns_per_host: 20
+  route_cache_ttl: "5s"
+
+security:
+  enabled: true
+  trusted_origins: []
+  require_origin: true
+  bypass_no_origin: true
+  max_header_name_length: 128
+  max_header_value_length: 8192
+  csp: "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'"
+  frame_options: "DENY"
+  referrer_policy: "no-referrer"
+  permissions_policy: "accelerometer=(),autoplay=(),camera=(),geolocation=(),gyroscope=(),magnetometer=(),microphone=(),payment=(),usb=()"
+  content_type_nosniff: true
+  hsts_seconds: 31536000
+  rate_limit:
+    enabled: true
+    requests_per_minute: 300
+    burst: 120

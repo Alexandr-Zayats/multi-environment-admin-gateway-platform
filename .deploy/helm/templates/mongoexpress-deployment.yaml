@@ -1,0 +1,126 @@
+{{- if .Values.mongoExpress.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "admin-gateway.mongoexpress.fullname" . }}
+  labels:
+    {{- include "admin-gateway.mongoexpress.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.mongoExpress.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "admin-gateway.mongoexpress.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "admin-gateway.mongoexpress.selectorLabels" . | nindent 8 }}
+      annotations:
+        {{- toYaml .Values.podAnnotations | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "admin-gateway.mongoexpress.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.mongoExpress.podSecurityContext | nindent 8 }}
+      containers:
+        - name: mongo-express
+          image: {{ include "admin-gateway.image" (dict "image" .Values.mongoExpress.image "defaultTag" .Values.mongoExpress.image.tag) }}
+          imagePullPolicy: {{ .Values.mongoExpress.image.pullPolicy }}
+          env:
+            {{- range $key, $value := .Values.mongoExpress.env }}
+            - name: {{ $key }}
+              value: "{{ $value }}"
+            {{- end }}
+            {{- if .Values.mongoExpress.mongodb.uri }}
+            - name: ME_CONFIG_MONGODB_URL
+              value: "{{ .Values.mongoExpress.mongodb.uri }}"
+            {{- else }}
+            {{- if .Values.mongoExpress.mongodb.server }}
+            - name: ME_CONFIG_MONGODB_SERVER
+              value: "{{ .Values.mongoExpress.mongodb.server }}"
+            {{- end }}
+            {{- if .Values.mongoExpress.mongodb.port }}
+            - name: ME_CONFIG_MONGODB_PORT
+              value: "{{ .Values.mongoExpress.mongodb.port }}"
+            {{- end }}
+            {{- if .Values.mongoExpress.mongodb.database }}
+            - name: ME_CONFIG_MONGODB_AUTH_DATABASE
+              value: "{{ .Values.mongoExpress.mongodb.database }}"
+            {{- end }}
+            {{- if .Values.mongoExpress.mongodb.credentials.enabled }}
+            {{- if .Values.mongoExpress.mongodb.credentials.secret.name }}
+            - name: ME_CONFIG_MONGODB_ADMINUSERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.mongoExpress.mongodb.credentials.secret.name }}
+                  key: {{ .Values.mongoExpress.mongodb.credentials.secret.usernameKey }}
+            - name: ME_CONFIG_MONGODB_ADMINPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.mongoExpress.mongodb.credentials.secret.name }}
+                  key: {{ .Values.mongoExpress.mongodb.credentials.secret.passwordKey }}
+            {{- end }}
+            {{- if .Values.mongoExpress.mongodb.credentials.secret.databaseKey }}
+            - name: ME_CONFIG_MONGODB_AUTH_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.mongoExpress.mongodb.credentials.secret.name }}
+                  key: {{ .Values.mongoExpress.mongodb.credentials.secret.databaseKey }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
+            {{- range .Values.mongoExpress.extraEnv }}
+            - name: {{ .name }}
+              {{- if .valueFrom }}
+              valueFrom:
+                {{- toYaml .valueFrom | nindent 14 }}
+              {{- else }}
+              value: "{{ .value }}"
+              {{- end }}
+            {{- end }}
+          {{- if or .Values.mongoExpress.envFromSecretRefs .Values.mongoExpress.envFromConfigMapRefs }}
+          envFrom:
+            {{- if .Values.mongoExpress.envFromSecretRefs }}
+            {{- range .Values.mongoExpress.envFromSecretRefs }}
+            - secretRef:
+                name: {{ . }}
+            {{- end }}
+            {{- end }}
+            {{- if .Values.mongoExpress.envFromConfigMapRefs }}
+            {{- range .Values.mongoExpress.envFromConfigMapRefs }}
+            - configMapRef:
+                name: {{ . }}
+            {{- end }}
+            {{- end }}
+          {{- end }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.mongoExpress.readinessProbe.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.mongoExpress.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.mongoExpress.readinessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.mongoExpress.readinessProbe.timeoutSeconds }}
+            successThreshold: {{ .Values.mongoExpress.readinessProbe.successThreshold }}
+            failureThreshold: {{ .Values.mongoExpress.readinessProbe.failureThreshold }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.mongoExpress.livenessProbe.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.mongoExpress.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.mongoExpress.livenessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.mongoExpress.livenessProbe.timeoutSeconds }}
+            successThreshold: {{ .Values.mongoExpress.livenessProbe.successThreshold }}
+            failureThreshold: {{ .Values.mongoExpress.livenessProbe.failureThreshold }}
+          resources:
+            {{- toYaml .Values.mongoExpress.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.mongoExpress.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.mongoExpress.service.targetPort }}
+              protocol: TCP
+      nodeSelector:
+        {{- toYaml .Values.nodeSelector | nindent 8 }}
+      tolerations:
+        {{- toYaml .Values.tolerations | nindent 8 }}
+      affinity:
+        {{- toYaml .Values.affinity | nindent 8 }}
+{{- end }}

@@ -1,0 +1,13 @@
+root = "."
+
+[build]
+  cmd = "go build -o /tmp/gateway ./cmd/gateway"
+  bin = "/tmp/gateway"
+  full_bin = "/tmp/gateway"
+  include_ext = ["go", "yaml", "yml", "toml", "env"]
+  exclude_dir = ["vendor", ".git", "tmp", "web", "deploy", "docs", "configs"]
+  stop_on_error = true
+  send_interrupt = false
+  delay = 1000
+  kill_delay = "1s"
+  color = "always"

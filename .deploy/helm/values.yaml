@@ -1,0 +1,507 @@
+replicaCount: 1
+
+image:
+  repository: 000000000000.dkr.ecr.eu-central-1.amazonaws.com/tools/admin-gateway
+  name: api
+  pullPolicy: IfNotPresent
+  tag: ""
+
+web:
+  enabled: false
+  nameOverride: ""
+  fullnameOverride: ""
+  replicaCount: 1
+  image:
+    repository: 000000000000.dkr.ecr.eu-central-1.amazonaws.com/tools/admin-gateway
+    name: web
+    pullPolicy: IfNotPresent
+    tag: ""
+  service:
+    type: ClusterIP
+    port: 3000
+    targetPort: 3000
+  env:
+    NEXT_PUBLIC_GATEWAY_API_URL: ""
+    NEXT_PUBLIC_API_BASE: ""
+    NEXT_PUBLIC_ADMIN_ROUTE_MODE: "path-prefix"
+    NEXT_PUBLIC_ADMIN_ROUTE_HOST: "admin.tools.example.com"
+    NEXT_PUBLIC_ENABLE_DEV_MODE_BANNER: "false"
+  extraEnv: []
+  resources: {}
+  readinessProbe:
+    path: /
+    periodSeconds: 10
+    timeoutSeconds: 2
+  livenessProbe:
+    path: /
+    periodSeconds: 10
+    timeoutSeconds: 2
+
+  envFrom:
+    secrets: []
+    configMaps: []
+
+  ingress:
+    enabled: false
+    className: alb
+    annotations:
+      kubernetes.io/ingress.class: alb
+      alb.ingress.kubernetes.io/scheme: internal
+      alb.ingress.kubernetes.io/target-type: ip
+      alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+      alb.ingress.kubernetes.io/ssl-redirect: '443'
+      nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+      nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+      nginx.ingress.kubernetes.io/proxy-connect-timeout: "60"
+    hosts: []
+    paths:
+      - path: /
+        pathType: Prefix
+    tls: []
+
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 80
+    targetMemoryUtilizationPercentage: 0
+    behavior: {}
+
+  podDisruptionBudget:
+    enabled: false
+    minAvailable: 1
+    maxUnavailable: ""
+
+service:
+  type: ClusterIP
+  port: 8080
+
+ingress:
+  enabled: true
+  className: alb
+  internal: true
+  annotations:
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internal
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: '443'
+    alb.ingress.kubernetes.io/target-group-attributes: stickiness.enabled=true,stickiness.lb_cookie.duration_seconds=86400,deregistration_delay.timeout_seconds=30
+    alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=3600
+  hosts: []
+  paths:
+    - path: /
+      pathType: Prefix
+  tls: []
+
+resources: {}
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 0
+  behavior: {}
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+  maxUnavailable: ""
+
+serviceMonitor:
+  enabled: false
+  labels: {}
+  port: http
+  interval: 30s
+  scrapeTimeout: 10s
+  scheme: http
+  path: /metrics
+  namespace: ""
+  honorLabels: false
+
+prometheusRule:
+  enabled: false
+  labels: {}
+  namespace: ""
+  informerLastEventAgeThresholdSeconds: 600
+  for: 5m
+  severity: warning
+  extraLabels: {}
+  annotations: {}
+
+networkPolicy:
+  enabled: false
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from: []
+      ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    - to: []
+      ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 80
+        - protocol: UDP
+          port: 53
+
+envFrom:
+  secrets: []
+  configMaps: []
+
+imagePullSecrets: []
+
+phpMyAdmin:
+  enabled: false
+  nameOverride: ""
+  fullnameOverride: ""
+  replicaCount: 1
+  image:
+    repository: phpmyadmin/phpmyadmin
+    tag: "5.2.3"
+    pullPolicy: IfNotPresent
+  service:
+    port: 80
+    targetPort: 80
+  serviceAccount:
+    create: false
+    name: ""
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 33
+    runAsGroup: 33
+  podSecurityContext:
+    fsGroup: 33
+  env:
+    PMA_ARBITRARY: "1"
+  envFromSecretRefs: []
+  envFromConfigMapRefs: []
+  extraEnv: []
+  resources: {}
+  readinessProbe:
+    path: "/"
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    timeoutSeconds: 2
+    successThreshold: 1
+    failureThreshold: 3
+  livenessProbe:
+    path: "/"
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 2
+    successThreshold: 1
+    failureThreshold: 3
+
+mysqlConsole:
+  enabled: true
+  pod_namespace: ""
+  image: "phpmyadmin:5.2.3.1"
+  image_pull_policy: "IfNotPresent"
+  gateway_host: "admin-gateway.dev.demo-platform.int"
+  mysql_port: 3306
+  idle_timeout: "15m"
+  cleanup_interval: "30s"
+  readiness_timeout: "60s"
+  secret_namespace: ""
+  secret_name: "mysql"
+  secret_name_template: ""
+  secret_user_key: "username"
+  secret_password_key: "mysql-password"
+  default_username: "cms"
+  session_ttl: "10m"
+
+mongoExpress:
+  enabled: false
+  nameOverride: ""
+  fullnameOverride: ""
+  replicaCount: 1
+  image:
+    repository: mongo-express
+    tag: "1.0.2"
+    pullPolicy: IfNotPresent
+  service:
+    port: 80
+    targetPort: 8081
+  serviceAccount:
+    create: false
+    name: ""
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 999
+    runAsGroup: 999
+    readOnlyRootFilesystem: true
+  podSecurityContext:
+    fsGroup: 999
+  mongodb:
+    uri: ""
+    server: ""
+    port: 27017
+    database: admin
+    credentials:
+      enabled: false
+      secret:
+        name: ""
+        usernameKey: "username"
+        passwordKey: "password"
+        databaseKey: ""
+  env:
+    ME_CONFIG_BASICAUTH_ENABLED: "false"
+    ME_CONFIG_MONGODB_ENABLE_ADMIN: "true"
+    ME_CONFIG_OPTIONS_EDITORTHEME: "pe-dark"
+    VCAP_APP_HOST: "0.0.0.0"
+  envFromSecretRefs: []
+  envFromConfigMapRefs: []
+  extraEnv: []
+  resources:
+    limits:
+      cpu: "100m"
+      memory: "128Mi"
+    requests:
+      cpu: "50m"
+      memory: "64Mi"
+  readinessProbe:
+    path: "/"
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    timeoutSeconds: 2
+    successThreshold: 1
+    failureThreshold: 3
+  livenessProbe:
+    path: "/"
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 2
+    successThreshold: 1
+    failureThreshold: 3
+
+rabbitmqConsole:
+  enabled: true
+  secret_name: "rabbitmq"
+  secret_name_template: ""
+  secret_namespace: ""
+  secret_user_key: "username"
+  secret_password_key: "rabbitmq-password"
+  default_username: "cms"
+  session_ttl: "10m"
+
+mongoConsole:
+  enabled: true
+  pod_namespace: ""
+  secret_namespace: "flux-system"
+  image: "mongo-express:1.0.2"
+  image_pull_policy: "IfNotPresent"
+  mongo_port: 27017
+  mongo_database: "admin"
+  secret_name: ""
+  secret_name_template: "{{ .Namespace }}-backend-database-users"
+  secret_user_key: "username"
+  secret_password_key: "password"
+  secret_database_key: ""
+  default_username: ""
+  session_ttl: "10m"
+  idle_timeout: "15m"
+  cleanup_interval: "30s"
+  readiness_timeout: "60s"
+
+redisConsole:
+  enabled: false
+  pod_namespace: ""
+  image: "ghcr.io/joeferner/redis-commander:0.9.1"
+  image_pull_policy: "IfNotPresent"
+  redis_port: 6379
+  secret_name: "redis"
+  secret_name_template: ""
+  secret_namespace: ""
+  secret_password_key: "redis-password"
+  secret_username_key: "username"
+  session_ttl: "10m"
+  idle_timeout: "15m"
+  cleanup_interval: "30s"
+  readiness_timeout: "60s"
+
+postgresqlConsole:
+  enabled: false
+  pod_namespace: ""
+  image: "sosedoff/pgweb:latest"
+  image_pull_policy: "IfNotPresent"
+  pg_port: 5432
+  default_database: "postgres"
+  secret_name: "postgresql"
+  secret_name_template: ""
+  secret_namespace: ""
+  secret_user_key: "username"
+  secret_password_key: "password"
+  secret_database_key: "database"
+  default_username: "demo-platform"
+  session_ttl: "10m"
+  idle_timeout: "15m"
+  cleanup_interval: "30s"
+  readiness_timeout: "60s"
+
+discovery:
+  grouping:
+    enabled: false
+    separator: "-"
+
+session:
+  backend: redis
+  keyPrefix: admin-gateway
+  redis:
+    address: redis-master.admin-gateway.svc.cluster.local:6379
+    username: ""
+    password: ""
+    passwordSecretRef:
+      name: ""
+      key: password
+    db: 0
+    tls: false
+
+secrets:
+  cache_ttl: "5m"
+
+audit:
+  enabled: true
+  buffer_size: 1024
+  http_endpoint: ""
+  http_timeout: "3s"
+  http_headers: {}
+
+envFromConfig:
+  INSTANCE: local
+  GATEWAY_APP_NAME: admin-gateway
+  GATEWAY_APP_ENVIRONMENT: development
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+serviceAccount:
+  create: true
+  name: ""
+
+kubernetesRbac:
+  create: true
+
+auth:
+  enabled: false
+  default_provider: google
+  providers: {}
+  issuer_url: https://accounts.google.com
+  client_id: ""
+  clientIdRef:
+    name: ""
+    key: google_client_id
+  client_secret: ""
+  clientSecretRef:
+
+    name: ""
+    key: google_client_secret
+  redirect_url: http://localhost:8080/api/auth/callback
+  cookie_secret: ""
+  cookieSecretRef:
+    name: ""
+    key: cookie_secret
+  csrf_secret: ""
+  csrfSecretRef:
+    name: ""
+    key: csrf_secret
+  session_ttl: 24h
+  allowed_domains:
+    - "example.com"
+  cookie_secure: false
+  success_redirect: /
+  logout_redirect: /
+  # Per-provider credential injection via secretKeyRef.
+  # Env vars: GATEWAY_AUTH_PROVIDER_<UPPER>_CLIENT_ID / _CLIENT_SECRET
+  # Set name: "" to disable (falls back to clientId/clientSecret plaintext).
+  providerCredentials: {}
+  # providerCredentials:
+  #   google:
+  #     clientIdRef: { name: "", key: google_client_id }
+  #     clientSecretRef: { name: "", key: google_client_secret }
+  #   github:
+  #     clientIdRef: { name: "", key: github_client_id }
+  #     clientSecretRef: { name: "", key: github_client_secret }
+  #   gitlab:
+  #     clientIdRef: { name: "", key: gitlab_client_id }
+  #     clientSecretRef: { name: "", key: gitlab_client_secret }
+
+rbacRuntime:
+  enabled: true
+  default_role: developer
+  config_file_enabled: false
+
+rbac:
+  ownershipLabelKey: envpilot.io/team
+  roles:
+    admin:
+      canViewAllEnvironments: true
+      allowedTools:
+        - mysql
+        - mongodb
+        - rabbitmq
+        - redis
+        - admin-ui
+        - logs
+        - postgresql
+    developer:
+      canViewAllEnvironments: false
+      allowedTools:
+        - mysql
+        - mongodb
+        - rabbitmq
+        - redis
+        - admin-ui
+        - logs
+  teams:
+    platform:
+      role: developer
+      members:
+        - alexandr@example.net
+      googleGroups: []
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+
+startupProbe:
+  path: /healthz/live
+  initialDelaySeconds: 5
+  periodSeconds: 5
+  timeoutSeconds: 2
+  failureThreshold: 30
+readinessProbe:
+  path: /healthz/ready
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  timeoutSeconds: 2
+  failureThreshold: 3
+livenessProbe:
+  path: /healthz/live
+  initialDelaySeconds: 15
+  periodSeconds: 20
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+envFrom:
+  secrets: []
+  configMaps: []
+
+config:
+  server:
+    port: 8080
+  kubernetes:
+    informer_watchdog_enabled: true
+    informer_watchdog_interval: "1m"
+    informer_watchdog_stale_after: "10m"
+  proxy:
+    admin_route_mode: "path-prefix"
+    admin_route_host: "admin.tools.example.com"
+    admin_tools_cookie_domain: "admin.tools.example.com"

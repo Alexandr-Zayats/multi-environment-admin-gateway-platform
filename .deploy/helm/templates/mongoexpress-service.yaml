@@ -1,0 +1,17 @@
+{{- if .Values.mongoExpress.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "admin-gateway.mongoexpress.fullname" . }}
+  labels:
+    {{- include "admin-gateway.mongoexpress.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.mongoExpress.service.port }}
+      targetPort: {{ .Values.mongoExpress.service.targetPort }}
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "admin-gateway.mongoexpress.selectorLabels" . | nindent 4 }}
+{{- end }}

@@ -1,0 +1,12 @@
+openapi: 3.0.3
+info:
+  title: Multi-Environment Admin Gateway API
+  version: 0.1.0
+  description: Bootstrap API contract for the gateway service.
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      responses:
+        '200':
+          description: Service is alive

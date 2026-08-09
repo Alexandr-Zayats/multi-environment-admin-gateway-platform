@@ -1,0 +1,95 @@
+{{- if .Values.phpMyAdmin.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "admin-gateway.phpmyadmin.fullname" . }}
+  labels:
+    {{- include "admin-gateway.phpmyadmin.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.phpMyAdmin.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "admin-gateway.phpmyadmin.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "admin-gateway.phpmyadmin.selectorLabels" . | nindent 8 }}
+      annotations:
+        {{- toYaml .Values.podAnnotations | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "admin-gateway.phpmyadmin.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.phpMyAdmin.podSecurityContext | nindent 8 }}
+      containers:
+        - name: phpmyadmin
+          image: {{ include "admin-gateway.image" (dict "image" .Values.phpMyAdmin.image "defaultTag" .Values.phpMyAdmin.image.tag) }}
+          imagePullPolicy: {{ .Values.phpMyAdmin.image.pullPolicy }}
+          env:
+            {{- range $key, $value := .Values.phpMyAdmin.env }}
+            - name: {{ $key }}
+              value: "{{ $value }}"
+            {{- end }}
+            {{- if .Values.mysqlConsole.pma_absolute_uri }}
+            - name: PMA_ABSOLUTE_URI
+              value: "{{ .Values.mysqlConsole.pma_absolute_uri }}"
+            {{- else if and .Values.ingress.hosts (gt (len .Values.ingress.hosts) 0) }}
+            - name: PMA_ABSOLUTE_URI
+              value: "https://{{ first .Values.ingress.hosts }}/api/admin/mysql/console"
+            {{- end }}
+            {{- range .Values.phpMyAdmin.extraEnv }}
+            - name: {{ .name }}
+              {{- if .valueFrom }}
+              valueFrom:
+                {{- toYaml .valueFrom | nindent 16 }}
+              {{- else }}
+              value: "{{ .value }}"
+              {{- end }}
+            {{- end }}
+          {{- if or .Values.phpMyAdmin.envFromSecretRefs .Values.phpMyAdmin.envFromConfigMapRefs }}
+          envFrom:
+            {{- if .Values.phpMyAdmin.envFromSecretRefs }}
+            {{- range .Values.phpMyAdmin.envFromSecretRefs }}
+            - secretRef:
+                name: {{ . }}
+            {{- end }}
+            {{- end }}
+            {{- if .Values.phpMyAdmin.envFromConfigMapRefs }}
+            {{- range .Values.phpMyAdmin.envFromConfigMapRefs }}
+            - configMapRef:
+                name: {{ . }}
+            {{- end }}
+            {{- end }}
+          {{- end }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.phpMyAdmin.readinessProbe.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.phpMyAdmin.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.phpMyAdmin.readinessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.phpMyAdmin.readinessProbe.timeoutSeconds }}
+            successThreshold: {{ .Values.phpMyAdmin.readinessProbe.successThreshold }}
+            failureThreshold: {{ .Values.phpMyAdmin.readinessProbe.failureThreshold }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.phpMyAdmin.livenessProbe.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.phpMyAdmin.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.phpMyAdmin.livenessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.phpMyAdmin.livenessProbe.timeoutSeconds }}
+            successThreshold: {{ .Values.phpMyAdmin.livenessProbe.successThreshold }}
+            failureThreshold: {{ .Values.phpMyAdmin.livenessProbe.failureThreshold }}
+          resources:
+            {{- toYaml .Values.phpMyAdmin.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.phpMyAdmin.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.phpMyAdmin.service.targetPort }}
+              protocol: TCP
+      nodeSelector:
+        {{- toYaml .Values.nodeSelector | nindent 8 }}
+      tolerations:
+        {{- toYaml .Values.tolerations | nindent 8 }}
+      affinity:
+        {{- toYaml .Values.affinity | nindent 8 }}
+{{- end }}

@@ -1,0 +1,11 @@
+---
+include:
+  - project: 'example-org/devops/cicd/gitlab-common'
+    file:
+      - 'main.yaml'       # stages definition, global defaults
+      - 'workflow.yaml'   # branch/MR workflow rules
+      - 'build/kanico.yaml' # .build:image:kanico template
+      - 'deploy/flux.yaml'  # .wait_for_flux template
+    ref: 'main'
+
+  - local: '.deploy/stages/vars.yaml'

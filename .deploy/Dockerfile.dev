@@ -1,0 +1,12 @@
+# syntax=docker/dockerfile:1
+FROM golang:1.25-alpine
+WORKDIR /workspace
+
+RUN apk add --no-cache ca-certificates git
+
+RUN go install github.com/air-verse/air@v1.52.3
+
+COPY go.mod ./
+RUN go mod download
+
+CMD ["air", "-c", "/workspace/.air.toml"]

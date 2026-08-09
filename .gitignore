@@ -1,0 +1,28 @@
+# Go
+/bin
+*.exe
+*.test
+vendor/
+
+# Node
+node_modules/
+.next/
+
+tmp/
+coverage/
+playwright-report/
+test-results/
+web/playwright-report/
+web/test-results/
+
+# IDE
+.vscode/
+.idea/
+.DS_Store
+.claude
+
+issues
+**/issues
+
+# Local build output
+gateway

@@ -1,0 +1,17 @@
+{{- if .Values.phpMyAdmin.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "admin-gateway.phpmyadmin.fullname" . }}
+  labels:
+    {{- include "admin-gateway.phpmyadmin.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.phpMyAdmin.service.port }}
+      targetPort: {{ .Values.phpMyAdmin.service.targetPort }}
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "admin-gateway.phpmyadmin.selectorLabels" . | nindent 4 }}
+{{- end }}

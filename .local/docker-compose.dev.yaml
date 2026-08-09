@@ -1,0 +1,44 @@
+version: "3.9"
+
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: admin-gateway-dev
+    image: admin-gateway-api:dev
+    volumes:
+      - .:/workspace
+      - go-mod-cache:/go/pkg/mod
+    environment:
+      GATEWAY_AUTH_ENABLED: ${GATEWAY_AUTH_ENABLED:-false}
+      GATEWAY_AUTH_CLIENT_ID: ${GATEWAY_AUTH_CLIENT_ID:-}
+      GATEWAY_AUTH_CLIENT_SECRET: ${GATEWAY_AUTH_CLIENT_SECRET:-}
+      GATEWAY_AUTH_COOKIE_SECRET: ${GATEWAY_AUTH_COOKIE_SECRET:-local-dev-cookie-secret-32-bytes-minimum}
+      GATEWAY_AUTH_CSRF_SECRET: ${GATEWAY_AUTH_CSRF_SECRET:-local-dev-cookie-secret-32-bytes-minimum}
+      GATEWAY_AUTH_REDIRECT_URL: ${GATEWAY_AUTH_REDIRECT_URL:-http://localhost:3000/api/auth/callback}
+      GATEWAY_AUTH_SUCCESS_REDIRECT: ${GATEWAY_AUTH_SUCCESS_REDIRECT:-/auth/callback}
+      GATEWAY_AUTH_LOGOUT_REDIRECT: ${GATEWAY_AUTH_LOGOUT_REDIRECT:-/login}
+      GATEWAY_AUTH_COOKIE_SECURE: ${GATEWAY_AUTH_COOKIE_SECURE:-false}
+    command: air -c /workspace/.air.toml
+    depends_on: []
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile.dev
+    container_name: admin-gateway-web-dev
+    image: admin-gateway-web:dev
+    command: npm run dev
+    volumes:
+      - ./web:/app
+      - web-node-modules:/app/node_modules
+    environment:
+      CHOKIDAR_USEPOLLING: true
+      GATEWAY_INTERNAL_URL: http://gateway:8080
+      NODE_ENV: development
+      NEXT_PUBLIC_API_BASE: ""
+
+volumes:
+  go-mod-cache:
+  web-node-modules:

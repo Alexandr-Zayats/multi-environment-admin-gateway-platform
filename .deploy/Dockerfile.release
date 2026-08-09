@@ -1,0 +1,5 @@
+# Release promotion — does not rebuild from source.
+# Takes an already-tested image and re-tags it for the next environment (stg/prod).
+# Used by stg:image:* and prod:image:* CI jobs.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}

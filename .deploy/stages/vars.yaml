@@ -1,0 +1,8 @@
+---
+
+variables:
+  GIT_PATH: 'example-org/devops/multi-environment-admin-gateway-platform'
+  APPLICATION: 'admin-gateway'
+  # ECR image path prefix: tools/admin-gateway/{api|web}
+  CONTAINER_PREFIX: 'tools/admin-gateway'
+  OFFSET: 0

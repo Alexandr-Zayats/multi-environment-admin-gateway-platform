@@ -1,0 +1,36 @@
+1) Get application logs:
+   kubectl logs deploy/{{ include "admin-gateway.fullname" . }}
+
+2) Check API health:
+   kubectl port-forward svc/{{ include "admin-gateway.fullname" . }} {{ .Values.service.port }}:{{ .Values.service.port }}
+   curl http://127.0.0.1:{{ .Values.service.port }}/health
+
+{{- if .Values.web.enabled }}
+3) Check web app:
+   kubectl port-forward svc/{{ include "admin-gateway.web.fullname" . }} {{ .Values.web.service.port }}:{{ .Values.web.service.port }}
+   curl http://127.0.0.1:{{ .Values.web.service.port }}/
+
+{{- if .Values.phpMyAdmin.enabled }}
+4) Access phpMyAdmin (internal):
+   kubectl port-forward svc/{{ include "admin-gateway.phpmyadmin.fullname" . }} 8081:{{ .Values.phpMyAdmin.service.port }}
+   curl http://127.0.0.1:8081
+{{- end }}
+
+{{- if .Values.mongoExpress.enabled }}
+5) Access mongo-express (internal):
+   kubectl port-forward svc/{{ include "admin-gateway.mongoexpress.fullname" . }} 8082:{{ .Values.mongoExpress.service.port }}
+   curl http://127.0.0.1:8082
+{{- end }}
+{{- else }}
+{{- if .Values.phpMyAdmin.enabled }}
+3) Access phpMyAdmin (internal):
+   kubectl port-forward svc/{{ include "admin-gateway.phpmyadmin.fullname" . }} 8081:{{ .Values.phpMyAdmin.service.port }}
+   curl http://127.0.0.1:8081
+{{- end }}
+
+{{- if .Values.mongoExpress.enabled }}
+4) Access mongo-express (internal):
+   kubectl port-forward svc/{{ include "admin-gateway.mongoexpress.fullname" . }} 8082:{{ .Values.mongoExpress.service.port }}
+   curl http://127.0.0.1:8082
+{{- end }}
+{{- end }}

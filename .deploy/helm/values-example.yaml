@@ -1,0 +1,88 @@
+auth:
+  enabled: true
+  default_provider: google
+  providers:
+    google:
+      name: Google
+      type: oidc
+      issuer_url: https://accounts.google.com
+      client_id: "${GOOGLE_CLIENT_ID}"
+      client_secret: "${GOOGLE_CLIENT_SECRET}"
+      redirect_url: https://admin-gateway.example.com/api/auth/callback
+    github:
+      name: GitHub
+      type: github
+      issuer_url: https://github.com
+      client_id: "${GITHUB_CLIENT_ID}"
+      client_secret: "${GITHUB_CLIENT_SECRET}"
+      redirect_url: https://admin-gateway.example.com/api/auth/callback
+    gitlab:
+      name: GitLab
+      type: oidc
+      issuer_url: https://gitlab.com
+      client_id: "${GITLAB_CLIENT_ID}"
+      client_secret: "${GITLAB_CLIENT_SECRET}"
+      redirect_url: https://admin-gateway.example.com/api/auth/callback
+  issuer_url: https://accounts.google.com
+  client_id: "${GATEWAY_AUTH_CLIENT_ID}"
+  client_secret: "${GATEWAY_AUTH_CLIENT_SECRET}"
+  redirect_url: https://admin-gateway.example.com/api/auth/callback
+  cookie_secret: "${GATEWAY_AUTH_COOKIE_SECRET}"
+  csrf_secret: "${GATEWAY_AUTH_CSRF_SECRET}"
+  session_ttl: 24h
+  allowed_domains:
+    - example.com
+  cookie_secure: true
+  success_redirect: /
+  logout_redirect: /
+
+config:
+  kubernetes:
+    informer_watchdog_enabled: true
+    informer_watchdog_interval: "1m"
+    informer_watchdog_stale_after: "10m"
+
+prometheusRule:
+  enabled: true
+  informerLastEventAgeThresholdSeconds: 600
+  for: 5m
+  severity: warning
+
+rbacRuntime:
+  enabled: true
+  default_role: developer
+  config_file_enabled: false
+
+rbac:
+  ownershipLabelKey: envpilot.io/team
+  roles:
+    admin:
+      canViewAllEnvironments: true
+      allowedTools:
+        - mysql
+        - mongodb
+        - rabbitmq
+        - admin-ui
+        - logs
+    developer:
+      canViewAllEnvironments: false
+      allowedTools:
+        - mysql
+        - mongodb
+        - rabbitmq
+        - admin-ui
+  teams:
+    payments:
+      role: developer
+      members:
+        - alice@example.com
+        - bob@example.org
+      googleGroups:
+        - payments-devs@example.com
+    platform:
+      role: admin
+      members:
+        - platform-admin@example.com
+        - alexandr@example.net
+      googleGroups:
+        - platform-admins@example.com

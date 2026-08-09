@@ -1,0 +1,35 @@
+version: "2"
+
+run:
+  timeout: 5m
+  exclude-dirs:
+    - web/node_modules
+    - node_modules
+
+linters:
+  enable:
+    - govet
+    - errcheck
+    - staticcheck
+    - unused
+    - ineffassign
+  settings:
+    errcheck:
+      # Deferred Close() calls are intentional: the error cannot be meaningfully
+      # handled in cleanup paths. Suppressing each one with //nolint creates noise.
+      exclude-functions:
+        - (io.Closer).Close
+        - (io.ReadCloser).Close
+  exclusions:
+    paths:
+      - node_modules
+
+issues:
+  exclude-dirs:
+    - web/node_modules
+    - node_modules
+  # Exclude vendored/generated node_modules — not our code.
+  exclude-files:
+    - "node_modules"
+  max-issues-per-linter: 0
+  max-same-issues: 0

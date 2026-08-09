@@ -1,0 +1,39 @@
+{{- if .Values.podDisruptionBudget.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "admin-gateway.fullname" . }}-pdb
+  labels:
+    {{- include "admin-gateway.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "admin-gateway.selectorLabels" . | nindent 6 }}
+  {{- if hasKey .Values.podDisruptionBudget "minAvailable" }}
+  minAvailable: {{ .Values.podDisruptionBudget.minAvailable }}
+  {{- else if hasKey .Values.podDisruptionBudget "maxUnavailable" }}
+  maxUnavailable: {{ .Values.podDisruptionBudget.maxUnavailable }}
+  {{- else }}
+  minAvailable: 1
+  {{- end }}
+{{- end }}
+
+{{- if and .Values.web.enabled .Values.web.podDisruptionBudget.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "admin-gateway.web.fullname" . }}-pdb
+  labels:
+    {{- include "admin-gateway.web.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "admin-gateway.web.selectorLabels" . | nindent 6 }}
+  {{- if hasKey .Values.web.podDisruptionBudget "minAvailable" }}
+  minAvailable: {{ .Values.web.podDisruptionBudget.minAvailable }}
+  {{- else if hasKey .Values.web.podDisruptionBudget "maxUnavailable" }}
+  maxUnavailable: {{ .Values.web.podDisruptionBudget.maxUnavailable }}
+  {{- else }}
+  minAvailable: 1
+  {{- end }}
+{{- end }}

@@ -1,0 +1,50 @@
+{{- if and .Values.web.enabled .Values.web.ingress.enabled }}
+{{- $root := . }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "admin-gateway.web.fullname" $root }}-ingress
+  labels:
+    {{- include "admin-gateway.web.labels" $root | nindent 4 }}
+  {{- if $root.Values.web.ingress.annotations }}
+  annotations:
+    {{- toYaml $root.Values.web.ingress.annotations | nindent 4 }}
+  {{- end }}
+spec:
+  {{- if $root.Values.web.ingress.className }}
+  ingressClassName: {{ $root.Values.web.ingress.className }}
+  {{- end }}
+  {{- if $root.Values.web.ingress.tls }}
+  tls:
+    {{- toYaml $root.Values.web.ingress.tls | nindent 4 }}
+  {{- end }}
+  rules:
+  {{- if or (not $root.Values.web.ingress.hosts) (eq (len $root.Values.web.ingress.hosts) 0) }}
+    - http:
+        paths:
+          {{- range $root.Values.web.ingress.paths }}
+          - path: {{ .path | quote }}
+            pathType: {{ .pathType | default "Prefix" }}
+            backend:
+              service:
+                name: {{ include "admin-gateway.web.fullname" $root }}
+                port:
+                  number: {{ $root.Values.web.service.port }}
+          {{- end }}
+  {{- else }}
+    {{- range $root.Values.web.ingress.hosts }}
+    - host: {{ . | quote }}
+      http:
+        paths:
+          {{- range $root.Values.web.ingress.paths }}
+          - path: {{ .path | quote }}
+            pathType: {{ .pathType | default "Prefix" }}
+            backend:
+              service:
+                name: {{ include "admin-gateway.web.fullname" $root }}
+                port:
+                  number: {{ $root.Values.web.service.port }}
+          {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}

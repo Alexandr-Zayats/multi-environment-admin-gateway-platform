@@ -1,0 +1,381 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "admin-gateway.fullname" . }}
+  labels:
+    {{- include "admin-gateway.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "admin-gateway.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "admin-gateway.selectorLabels" . | nindent 8 }}
+      annotations:
+        checksum/rbac-config: {{ toYaml .Values.rbac | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml .Values.podAnnotations | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ include "admin-gateway.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.securityContext | nindent 8 }}
+      {{- if .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- range .Values.imagePullSecrets }}
+        - name: {{ include "admin-gateway.refName" . }}
+        {{- end }}
+      {{- end }}
+      containers:
+        - name: gateway
+          image: {{ include "admin-gateway.image" (dict "image" .Values.image "defaultTag" (.Values.image.tag | default .Chart.AppVersion)) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- if or (len .Values.envFrom.secrets) (len .Values.envFrom.configMaps) }}
+          envFrom:
+            {{- range .Values.envFrom.secrets }}
+            - secretRef:
+                name: {{ include "admin-gateway.refName" . }}
+            {{- end }}
+            {{- range .Values.envFrom.configMaps }}
+            - configMapRef:
+                name: {{ include "admin-gateway.refName" . }}
+            {{- end }}
+          {{- end }}
+          env:
+            {{- range $k, $v := .Values.envFromConfig }}
+            - name: {{ $k }}
+              value: "{{ $v }}"
+            {{- end }}
+            - name: GATEWAY_AUTH_ENABLED
+              value: "{{ .Values.auth.enabled }}"
+            - name: GATEWAY_AUTH_DEFAULT_PROVIDER
+              value: "{{ .Values.auth.default_provider }}"
+            - name: GATEWAY_AUTH_PROVIDERS_JSON
+              value: {{ toJson .Values.auth.providers | quote }}
+            - name: GATEWAY_AUTH_ISSUER_URL
+              value: "{{ .Values.auth.issuer_url }}"
+            - name: GATEWAY_AUTH_CLIENT_ID
+              {{- if .Values.auth.clientIdRef.name }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.auth.clientIdRef.name }}
+                  key: {{ .Values.auth.clientIdRef.key }}
+              {{- else }}
+              value: "{{ .Values.auth.client_id }}"
+              {{- end }}
+            - name: GATEWAY_AUTH_CLIENT_SECRET
+              {{- if .Values.auth.clientSecretRef.name }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.auth.clientSecretRef.name }}
+                  key: {{ .Values.auth.clientSecretRef.key }}
+              {{- else }}
+              value: "{{ .Values.auth.client_secret }}"
+              {{- end }}
+            - name: GATEWAY_AUTH_REDIRECT_URL
+              value: "{{ .Values.auth.redirect_url }}"
+            - name: GATEWAY_AUTH_COOKIE_SECRET
+              {{- if .Values.auth.cookieSecretRef.name }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.auth.cookieSecretRef.name }}
+                  key: {{ .Values.auth.cookieSecretRef.key }}
+              {{- else }}
+              value: "{{ .Values.auth.cookie_secret }}"
+              {{- end }}
+            - name: GATEWAY_AUTH_CSRF_SECRET
+              {{- if .Values.auth.csrfSecretRef.name }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.auth.csrfSecretRef.name }}
+                  key: {{ .Values.auth.csrfSecretRef.key }}
+              {{- else }}
+              value: "{{ .Values.auth.csrf_secret }}"
+              {{- end }}
+            - name: GATEWAY_AUTH_SESSION_TTL
+              value: "{{ .Values.auth.session_ttl }}"
+            - name: GATEWAY_AUTH_ALLOWED_DOMAINS
+              value: "{{ join "," .Values.auth.allowed_domains }}"
+            - name: GATEWAY_AUTH_COOKIE_SECURE
+              value: "{{ .Values.auth.cookie_secure }}"
+            - name: GATEWAY_AUTH_SUCCESS_REDIRECT
+              value: "{{ .Values.auth.success_redirect }}"
+            - name: GATEWAY_AUTH_LOGOUT_REDIRECT
+              value: "{{ .Values.auth.logout_redirect }}"
+            {{- range $providerName, $creds := .Values.auth.providerCredentials }}
+            {{- $upper := upper $providerName | replace "-" "_" }}
+            - name: GATEWAY_AUTH_PROVIDER_{{ $upper }}_CLIENT_ID
+              {{- if $creds.clientIdRef.name }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $creds.clientIdRef.name }}
+                  key: {{ $creds.clientIdRef.key }}
+              {{- else }}
+              value: "{{ $creds.clientId | default "" }}"
+              {{- end }}
+            - name: GATEWAY_AUTH_PROVIDER_{{ $upper }}_CLIENT_SECRET
+              {{- if $creds.clientSecretRef.name }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $creds.clientSecretRef.name }}
+                  key: {{ $creds.clientSecretRef.key }}
+              {{- else }}
+              value: "{{ $creds.clientSecret | default "" }}"
+              {{- end }}
+            {{- end }}
+            - name: GATEWAY_RBAC_ENABLED
+              value: "{{ .Values.rbacRuntime.enabled }}"
+            - name: GATEWAY_RBAC_DEFAULT_ROLE
+              value: "{{ .Values.rbacRuntime.default_role }}"
+            - name: GATEWAY_SERVER_PORT
+              value: "{{ .Values.config.server.port }}"
+            - name: GATEWAY_KUBERNETES_INFORMER_WATCHDOG_ENABLED
+              value: "{{ .Values.config.kubernetes.informer_watchdog_enabled }}"
+            - name: GATEWAY_KUBERNETES_INFORMER_WATCHDOG_INTERVAL
+              value: "{{ .Values.config.kubernetes.informer_watchdog_interval }}"
+            - name: GATEWAY_KUBERNETES_INFORMER_WATCHDOG_STALE_AFTER
+              value: "{{ .Values.config.kubernetes.informer_watchdog_stale_after }}"
+            - name: GATEWAY_PROXY_ADMIN_ROUTE_MODE
+              value: "{{ .Values.config.proxy.admin_route_mode }}"
+            - name: GATEWAY_PROXY_ADMIN_ROUTE_HOST
+              value: "{{ .Values.config.proxy.admin_route_host }}"
+            - name: GATEWAY_PROXY_ADMIN_TOOLS_COOKIE_DOMAIN
+              value: "{{ .Values.config.proxy.admin_tools_cookie_domain }}"
+            - name: GATEWAY_SESSION_BACKEND
+              value: "{{ .Values.session.backend }}"
+            - name: GATEWAY_SESSION_KEY_PREFIX
+              value: "{{ .Values.session.keyPrefix }}"
+            - name: GATEWAY_SESSION_REDIS_ADDRESS
+              value: "{{ .Values.session.redis.address }}"
+            - name: GATEWAY_SESSION_REDIS_USERNAME
+              value: "{{ .Values.session.redis.username }}"
+            - name: GATEWAY_SESSION_REDIS_PASSWORD
+              {{- if and .Values.session.redis.passwordSecretRef.name .Values.session.redis.passwordSecretRef.key }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "admin-gateway.refName" .Values.session.redis.passwordSecretRef.name }}
+                  key: {{ .Values.session.redis.passwordSecretRef.key }}
+              {{- else }}
+              value: "{{ .Values.session.redis.password }}"
+              {{- end }}
+            - name: GATEWAY_SESSION_REDIS_DB
+              value: "{{ .Values.session.redis.db }}"
+            - name: GATEWAY_SESSION_REDIS_TLS
+              value: "{{ .Values.session.redis.tls }}"
+            - name: GATEWAY_SECRETS_CACHE_TTL
+              value: "{{ .Values.secrets.cache_ttl }}"
+            - name: GATEWAY_AUDIT_ENABLED
+              value: "{{ .Values.audit.enabled }}"
+            - name: GATEWAY_AUDIT_BUFFER_SIZE
+              value: "{{ .Values.audit.buffer_size }}"
+            - name: GATEWAY_AUDIT_HTTP_ENDPOINT
+              value: "{{ .Values.audit.http_endpoint }}"
+            - name: GATEWAY_AUDIT_HTTP_TIMEOUT
+              value: "{{ .Values.audit.http_timeout }}"
+            - name: GATEWAY_MYSQL_CONSOLE_ENABLED
+              value: "{{ .Values.mysqlConsole.enabled }}"
+            - name: GATEWAY_MYSQL_CONSOLE_POD_NAMESPACE
+              value: "{{ .Values.mysqlConsole.pod_namespace }}"
+            - name: GATEWAY_MYSQL_CONSOLE_IMAGE
+              value: "{{ .Values.mysqlConsole.image }}"
+            - name: GATEWAY_MYSQL_CONSOLE_IMAGE_PULL_POLICY
+              value: "{{ .Values.mysqlConsole.image_pull_policy }}"
+            - name: GATEWAY_MYSQL_CONSOLE_GATEWAY_HOST
+              {{- if .Values.mysqlConsole.gateway_host }}
+              value: "{{ .Values.mysqlConsole.gateway_host }}"
+              {{- else if and .Values.ingress.hosts (gt (len .Values.ingress.hosts) 0) }}
+              value: "{{ first .Values.ingress.hosts }}"
+              {{- else }}
+              value: ""
+              {{- end }}
+            - name: GATEWAY_MYSQL_CONSOLE_MYSQL_PORT
+              value: "{{ .Values.mysqlConsole.mysql_port }}"
+            - name: GATEWAY_MYSQL_CONSOLE_IDLE_TIMEOUT
+              value: "{{ .Values.mysqlConsole.idle_timeout }}"
+            - name: GATEWAY_MYSQL_CONSOLE_CLEANUP_INTERVAL
+              value: "{{ .Values.mysqlConsole.cleanup_interval }}"
+            - name: GATEWAY_MYSQL_CONSOLE_READINESS_TIMEOUT
+              value: "{{ .Values.mysqlConsole.readiness_timeout }}"
+            - name: GATEWAY_MYSQL_CONSOLE_SECRET_NAME
+              value: "{{ .Values.mysqlConsole.secret_name }}"
+            - name: GATEWAY_MYSQL_CONSOLE_SECRET_NAME_TEMPLATE
+              value: "{{ .Values.mysqlConsole.secret_name_template }}"
+            - name: GATEWAY_MYSQL_CONSOLE_SECRET_NAMESPACE
+              value: "{{ .Values.mysqlConsole.secret_namespace }}"
+            - name: GATEWAY_MYSQL_CONSOLE_SECRET_USER_KEY
+              value: "{{ .Values.mysqlConsole.secret_user_key }}"
+            - name: GATEWAY_MYSQL_CONSOLE_SECRET_PASSWORD_KEY
+              value: "{{ .Values.mysqlConsole.secret_password_key }}"
+            - name: GATEWAY_MYSQL_CONSOLE_DEFAULT_USERNAME
+              value: "{{ .Values.mysqlConsole.default_username }}"
+            - name: GATEWAY_MYSQL_CONSOLE_SESSION_TTL
+              value: "{{ .Values.mysqlConsole.session_ttl }}"
+
+            - name: GATEWAY_MONGO_CONSOLE_ENABLED
+              value: "{{ .Values.mongoConsole.enabled }}"
+            - name: GATEWAY_MONGO_CONSOLE_POD_NAMESPACE
+              value: "{{ .Values.mongoConsole.pod_namespace }}"
+            - name: GATEWAY_MONGO_CONSOLE_IMAGE
+              value: "{{ .Values.mongoConsole.image }}"
+            - name: GATEWAY_MONGO_CONSOLE_IMAGE_PULL_POLICY
+              value: "{{ .Values.mongoConsole.image_pull_policy }}"
+            - name: GATEWAY_MONGO_CONSOLE_MONGO_PORT
+              value: "{{ .Values.mongoConsole.mongo_port }}"
+            - name: GATEWAY_MONGO_CONSOLE_MONGO_DATABASE
+              value: "{{ .Values.mongoConsole.mongo_database }}"
+            - name: GATEWAY_MONGO_CONSOLE_SECRET_NAME
+              value: "{{ .Values.mongoConsole.secret_name }}"
+            - name: GATEWAY_MONGO_CONSOLE_SECRET_NAME_TEMPLATE
+              value: "{{ .Values.mongoConsole.secret_name_template }}"
+            - name: GATEWAY_MONGO_CONSOLE_SECRET_USER_KEY
+              value: "{{ .Values.mongoConsole.secret_user_key }}"
+            - name: GATEWAY_MONGO_CONSOLE_SECRET_PASSWORD_KEY
+              value: "{{ .Values.mongoConsole.secret_password_key }}"
+            - name: GATEWAY_MONGO_CONSOLE_SECRET_DATABASE_KEY
+              value: "{{ .Values.mongoConsole.secret_database_key }}"
+            - name: GATEWAY_MONGO_CONSOLE_DEFAULT_USERNAME
+              value: "{{ .Values.mongoConsole.default_username }}"
+            - name: GATEWAY_MONGO_CONSOLE_SESSION_TTL
+              value: "{{ .Values.mongoConsole.session_ttl }}"
+            - name: GATEWAY_MONGO_CONSOLE_IDLE_TIMEOUT
+              value: "{{ .Values.mongoConsole.idle_timeout }}"
+            - name: GATEWAY_MONGO_CONSOLE_CLEANUP_INTERVAL
+              value: "{{ .Values.mongoConsole.cleanup_interval }}"
+            - name: GATEWAY_MONGO_CONSOLE_READINESS_TIMEOUT
+              value: "{{ .Values.mongoConsole.readiness_timeout }}"
+            - name: GATEWAY_RABBITMQ_CONSOLE_ENABLED
+              value: "{{ .Values.rabbitmqConsole.enabled }}"
+            - name: GATEWAY_RABBITMQ_CONSOLE_SECRET_NAME
+              value: "{{ .Values.rabbitmqConsole.secret_name }}"
+            - name: GATEWAY_RABBITMQ_CONSOLE_SECRET_NAME_TEMPLATE
+              value: "{{ .Values.rabbitmqConsole.secret_name_template }}"
+            - name: GATEWAY_RABBITMQ_CONSOLE_SECRET_NAMESPACE
+              value: "{{ .Values.rabbitmqConsole.secret_namespace }}"
+            - name: GATEWAY_RABBITMQ_CONSOLE_SECRET_USER_KEY
+              value: "{{ .Values.rabbitmqConsole.secret_user_key }}"
+            - name: GATEWAY_RABBITMQ_CONSOLE_SECRET_PASSWORD_KEY
+              value: "{{ .Values.rabbitmqConsole.secret_password_key }}"
+            - name: GATEWAY_RABBITMQ_CONSOLE_DEFAULT_USERNAME
+              value: "{{ .Values.rabbitmqConsole.default_username }}"
+            - name: GATEWAY_RABBITMQ_CONSOLE_SESSION_TTL
+              value: "{{ .Values.rabbitmqConsole.session_ttl }}"
+            - name: GATEWAY_REDIS_CONSOLE_ENABLED
+              value: "{{ .Values.redisConsole.enabled }}"
+            - name: GATEWAY_REDIS_CONSOLE_POD_NAMESPACE
+              value: "{{ .Values.redisConsole.pod_namespace }}"
+            - name: GATEWAY_REDIS_CONSOLE_IMAGE
+              value: "{{ .Values.redisConsole.image }}"
+            - name: GATEWAY_REDIS_CONSOLE_IMAGE_PULL_POLICY
+              value: "{{ .Values.redisConsole.image_pull_policy }}"
+            - name: GATEWAY_REDIS_CONSOLE_REDIS_PORT
+              value: "{{ .Values.redisConsole.redis_port }}"
+            - name: GATEWAY_REDIS_CONSOLE_SECRET_NAME
+              value: "{{ .Values.redisConsole.secret_name }}"
+            - name: GATEWAY_REDIS_CONSOLE_SECRET_NAME_TEMPLATE
+              value: "{{ .Values.redisConsole.secret_name_template }}"
+            - name: GATEWAY_REDIS_CONSOLE_SECRET_PASSWORD_KEY
+              value: "{{ .Values.redisConsole.secret_password_key }}"
+            - name: GATEWAY_REDIS_CONSOLE_SECRET_USERNAME_KEY
+              value: "{{ .Values.redisConsole.secret_username_key }}"
+            - name: GATEWAY_REDIS_CONSOLE_SESSION_TTL
+              value: "{{ .Values.redisConsole.session_ttl }}"
+            - name: GATEWAY_REDIS_CONSOLE_IDLE_TIMEOUT
+              value: "{{ .Values.redisConsole.idle_timeout }}"
+            - name: GATEWAY_REDIS_CONSOLE_CLEANUP_INTERVAL
+              value: "{{ .Values.redisConsole.cleanup_interval }}"
+            - name: GATEWAY_REDIS_CONSOLE_READINESS_TIMEOUT
+              value: "{{ .Values.redisConsole.readiness_timeout }}"
+            - name: GATEWAY_POSTGRESQL_CONSOLE_ENABLED
+              value: "{{ .Values.postgresqlConsole.enabled }}"
+            - name: GATEWAY_POSTGRESQL_CONSOLE_POD_NAMESPACE
+              value: "{{ .Values.postgresqlConsole.pod_namespace }}"
+            - name: GATEWAY_POSTGRESQL_CONSOLE_IMAGE
+              value: "{{ .Values.postgresqlConsole.image }}"
+            - name: GATEWAY_POSTGRESQL_CONSOLE_IMAGE_PULL_POLICY
+              value: "{{ .Values.postgresqlConsole.image_pull_policy }}"
+            - name: GATEWAY_POSTGRESQL_CONSOLE_PG_PORT
+              value: "{{ .Values.postgresqlConsole.pg_port }}"
+            - name: GATEWAY_POSTGRESQL_CONSOLE_DEFAULT_DATABASE
+              value: "{{ .Values.postgresqlConsole.default_database }}"
+            - name: GATEWAY_POSTGRESQL_CONSOLE_SECRET_NAME
+              value: "{{ .Values.postgresqlConsole.secret_name }}"
+            - name: GATEWAY_POSTGRESQL_CONSOLE_SECRET_NAME_TEMPLATE
+              value: "{{ .Values.postgresqlConsole.secret_name_template }}"
+            - name: GATEWAY_POSTGRESQL_CONSOLE_SECRET_USER_KEY
+              value: "{{ .Values.postgresqlConsole.secret_user_key }}"
+            - name: GATEWAY_POSTGRESQL_CONSOLE_SECRET_PASSWORD_KEY
+              value: "{{ .Values.postgresqlConsole.secret_password_key }}"
+            - name: GATEWAY_POSTGRESQL_CONSOLE_SECRET_DATABASE_KEY
+              value: "{{ .Values.postgresqlConsole.secret_database_key }}"
+            - name: GATEWAY_POSTGRESQL_CONSOLE_DEFAULT_USERNAME
+              value: "{{ .Values.postgresqlConsole.default_username }}"
+            - name: GATEWAY_POSTGRESQL_CONSOLE_SESSION_TTL
+              value: "{{ .Values.postgresqlConsole.session_ttl }}"
+            - name: GATEWAY_POSTGRESQL_CONSOLE_IDLE_TIMEOUT
+              value: "{{ .Values.postgresqlConsole.idle_timeout }}"
+            - name: GATEWAY_POSTGRESQL_CONSOLE_CLEANUP_INTERVAL
+              value: "{{ .Values.postgresqlConsole.cleanup_interval }}"
+            - name: GATEWAY_POSTGRESQL_CONSOLE_READINESS_TIMEOUT
+              value: "{{ .Values.postgresqlConsole.readiness_timeout }}"
+            - name: GATEWAY_DISCOVERY_GROUPING_ENABLED
+              value: "{{ .Values.discovery.grouping.enabled }}"
+            - name: GATEWAY_DISCOVERY_GROUPING_SEPARATOR
+              value: "{{ .Values.discovery.grouping.separator }}"
+            {{- if .Values.rbacRuntime.config_file_enabled }}
+            - name: RBAC_CONFIG_FILE
+              value: /etc/admin-gateway/rbac.yaml
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+          startupProbe:
+            httpGet:
+              path: {{ .Values.startupProbe.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.startupProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.startupProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.startupProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.startupProbe.failureThreshold }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.readinessProbe.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.readinessProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.readinessProbe.failureThreshold }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.livenessProbe.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.livenessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.livenessProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.livenessProbe.failureThreshold }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          {{- if .Values.rbacRuntime.config_file_enabled }}
+          volumeMounts:
+            - name: rbac-config
+              mountPath: /etc/admin-gateway/rbac.yaml
+              subPath: rbac.yaml
+              readOnly: true
+          {{- end }}
+      {{- if .Values.rbacRuntime.config_file_enabled }}
+      volumes:
+        - name: rbac-config
+          configMap:
+            name: {{ include "admin-gateway.fullname" . }}-rbac
+            items:
+              - key: rbac.yaml
+                path: rbac.yaml
+        {{- end }}
+      nodeSelector:
+        {{- toYaml .Values.nodeSelector | nindent 8 }}
+      tolerations:
+        {{- toYaml .Values.tolerations | nindent 8 }}
+      affinity:
+        {{- toYaml .Values.affinity | nindent 8 }}
