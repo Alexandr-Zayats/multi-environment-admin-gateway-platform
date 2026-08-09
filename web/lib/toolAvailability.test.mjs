@@ -15,9 +15,33 @@ const routes = {
 
 describe('route-backed tool availability', () => {
   it('enables launch only when RBAC allows and a route exists', () => {
-    assert.equal(canLaunchRouteBackedTool({ canRead: true, proxyRoutes: routes, environmentName: 'dev-cms', tool: 'mysql' }), true);
-    assert.equal(canLaunchRouteBackedTool({ canRead: true, proxyRoutes: routes, environmentName: 'dev-cms', tool: 'mongodb' }), false);
-    assert.equal(canLaunchRouteBackedTool({ canRead: false, proxyRoutes: routes, environmentName: 'dev-cms', tool: 'mysql' }), false);
+    assert.equal(
+      canLaunchRouteBackedTool({
+        canRead: true,
+        proxyRoutes: routes,
+        environmentName: 'dev-cms',
+        tool: 'mysql',
+      }),
+      true,
+    );
+    assert.equal(
+      canLaunchRouteBackedTool({
+        canRead: true,
+        proxyRoutes: routes,
+        environmentName: 'dev-cms',
+        tool: 'mongodb',
+      }),
+      false,
+    );
+    assert.equal(
+      canLaunchRouteBackedTool({
+        canRead: false,
+        proxyRoutes: routes,
+        environmentName: 'dev-cms',
+        tool: 'mysql',
+      }),
+      false,
+    );
   });
 
   it('checks routes in the selected environment only', () => {

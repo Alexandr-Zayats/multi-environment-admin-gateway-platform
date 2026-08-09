@@ -25,4 +25,4 @@ issues
 **/issues
 
 # Local build output
-gateway
+/gateway

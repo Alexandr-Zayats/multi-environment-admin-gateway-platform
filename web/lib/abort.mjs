@@ -1,9 +1,6 @@
 export function isAbortError(error) {
   return Boolean(
-    error &&
-      typeof error === 'object' &&
-      'name' in error &&
-      error.name === 'AbortError',
+    error && typeof error === 'object' && 'name' in error && error.name === 'AbortError',
   );
 }
 

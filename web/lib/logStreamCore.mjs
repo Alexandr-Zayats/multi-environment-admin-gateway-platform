@@ -19,7 +19,10 @@ const browserSafeAPIBase = (apiBase, pageProtocol) => {
     return apiBase;
   }
   const url = new URL(apiBase.replace(/\/$/, ''));
-  if ((pageProtocol === 'https:' && url.protocol === 'http:') || isClusterInternalHost(url.hostname)) {
+  if (
+    (pageProtocol === 'https:' && url.protocol === 'http:') ||
+    isClusterInternalHost(url.hostname)
+  ) {
     return '/api';
   }
   return apiBase;

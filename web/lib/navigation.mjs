@@ -32,7 +32,12 @@ export function isNavigationItemActive(pathname, href) {
   }
 
   if (itemHref === '/environments') {
-    return currentPath === '/' || currentPath === '/env' || isNestedRoute(currentPath, '/env') || isNestedRoute(currentPath, itemHref);
+    return (
+      currentPath === '/' ||
+      currentPath === '/env' ||
+      isNestedRoute(currentPath, '/env') ||
+      isNestedRoute(currentPath, itemHref)
+    );
   }
 
   return isNestedRoute(currentPath, itemHref);

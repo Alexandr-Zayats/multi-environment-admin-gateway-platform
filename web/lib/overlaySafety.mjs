@@ -4,7 +4,9 @@ export function isOverlayVisuallyHidden(snapshot) {
 }
 
 export function isPointerEventsTrap(snapshot) {
-  return Boolean(snapshot && snapshot.pointerEvents !== 'none' && isOverlayVisuallyHidden(snapshot));
+  return Boolean(
+    snapshot && snapshot.pointerEvents !== 'none' && isOverlayVisuallyHidden(snapshot),
+  );
 }
 
 export function countPointerEventsTraps(snapshots) {

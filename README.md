@@ -1,15 +1,21 @@
 # Multi-Environment Admin Gateway Platform
 
+[![CI](https://github.com/Alexandr-Zayats/multi-environment-admin-gateway-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Alexandr-Zayats/multi-environment-admin-gateway-platform/actions/workflows/ci.yml)
+[![Go](https://img.shields.io/github/go-mod/go-version/Alexandr-Zayats/multi-environment-admin-gateway-platform)](go.mod)
+[![Kubernetes](https://img.shields.io/badge/Kubernetes-native-326CE5?logo=kubernetes&logoColor=white)](.deploy/helm)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 A Kubernetes-native admin gateway with a Go control plane and a Next.js frontend.  
 Provides on-demand web consoles for MySQL, MongoDB, Redis, PostgreSQL, RabbitMQ, and Memcached — all behind a unified OIDC authentication and RBAC layer.
 
-This repository is a sanitized public edition. Provider credentials, production domains, private registry references and environment-specific secrets are supplied at deployment time.
+It is designed as a secure self-service layer between engineering teams and environment-specific administrative tooling. Provider credentials, deployment domains and environment-specific secrets are supplied at deployment time.
 
 ---
 
 ## Table of contents
 
 - [Local development](#local-development)
+- [Architecture](#architecture)
 - [Project layout](#project-layout)
 - [Make targets](#make-targets)
 - [Full configuration reference](#full-configuration-reference)
@@ -39,6 +45,34 @@ This repository is a sanitized public edition. Provider credentials, production 
 - [Security hardening](#security-hardening)
 - [Frontend authentication integration](#frontend-authentication-integration)
 - [Helm chart](#helm-chart)
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    User["Engineer"] --> Web["Next.js portal"]
+    Web --> API["Go control plane"]
+    API --> OIDC["OIDC provider"]
+    API --> RBAC["RBAC and policy"]
+    API --> Discovery["Kubernetes discovery"]
+    Discovery --> Services["Environment services"]
+    API --> Sessions["Session backend"]
+    API --> Audit["Audit events"]
+    API --> Consoles["Ephemeral admin consoles"]
+    Consoles --> Services
+```
+
+The control plane discovers explicitly labelled services, authorizes every launch and proxy request, brokers short-lived credentials, and records auditable events. The frontend provides one entry point without exposing infrastructure credentials to the browser.
+
+Key design properties:
+
+- OIDC authentication and configurable role-based authorization.
+- Kubernetes-native service discovery and Helm deployment.
+- Short-lived launch sessions with optional Redis-backed state.
+- Security middleware, origin validation, rate limiting and restrictive response headers.
+- Structured audit events and operational metrics.
 
 ---
 
@@ -76,7 +110,7 @@ Required Dockerfiles:
 | `internal` | Internal application packages |
 | `pkg` | Reusable public packages |
 | `web` | Next.js frontend |
-| `deploy/helm` | Helm chart |
+| `.deploy/helm` | Helm chart and deployment defaults |
 | `hack` | Helper scripts and local tooling |
 | `configs` | Default runtime configuration |
 | `api` | API contracts |

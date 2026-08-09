@@ -73,14 +73,29 @@ describe('log stream websocket core', () => {
   });
 
   it('does not reconnect for intentional close or permanent statuses', () => {
-    assert.equal(shouldReconnectLogStream({ intentionalClose: true, status: 0, code: 1006 }), false);
-    assert.equal(shouldReconnectLogStream({ intentionalClose: false, status: 401, code: 1006 }), false);
-    assert.equal(shouldReconnectLogStream({ intentionalClose: false, status: 403, code: 1006 }), false);
-    assert.equal(shouldReconnectLogStream({ intentionalClose: false, status: 404, code: 1006 }), false);
+    assert.equal(
+      shouldReconnectLogStream({ intentionalClose: true, status: 0, code: 1006 }),
+      false,
+    );
+    assert.equal(
+      shouldReconnectLogStream({ intentionalClose: false, status: 401, code: 1006 }),
+      false,
+    );
+    assert.equal(
+      shouldReconnectLogStream({ intentionalClose: false, status: 403, code: 1006 }),
+      false,
+    );
+    assert.equal(
+      shouldReconnectLogStream({ intentionalClose: false, status: 404, code: 1006 }),
+      false,
+    );
   });
 
   it('reconnects transient closes with backoff', () => {
-    assert.equal(shouldReconnectLogStream({ intentionalClose: false, status: 0, code: 1006 }), true);
+    assert.equal(
+      shouldReconnectLogStream({ intentionalClose: false, status: 0, code: 1006 }),
+      true,
+    );
     assert.equal(reconnectDelayForAttempt(0), 1000);
     assert.equal(reconnectDelayForAttempt(1), 2000);
     assert.equal(reconnectDelayForAttempt(2), 5000);

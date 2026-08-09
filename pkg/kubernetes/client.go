@@ -20,10 +20,10 @@ const (
 
 type Config struct {
 	MaxRetryAttempts int
-	RetryDelay      time.Duration
-	ConnectTimeout  time.Duration
-	MasterURL       string
-	KubeconfigPath  string
+	RetryDelay       time.Duration
+	ConnectTimeout   time.Duration
+	MasterURL        string
+	KubeconfigPath   string
 }
 
 type Client struct {

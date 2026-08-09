@@ -32,6 +32,12 @@ test('getInformerStatus uses signal age instead of synced flag alone', () => {
 
 test('getInformerStatus treats unsynced and stale statuses consistently', () => {
   assert.equal(getInformerStatus({ synced: false, status: 'ok', signalAgeSeconds: 0 }), 'error');
-  assert.equal(getInformerStatus({ synced: true, status: 'stale', signalAgeSeconds: 120 }), 'warning');
-  assert.equal(getInformerStatus({ synced: true, status: 'expired', signalAgeSeconds: 120 }), 'error');
+  assert.equal(
+    getInformerStatus({ synced: true, status: 'stale', signalAgeSeconds: 120 }),
+    'warning',
+  );
+  assert.equal(
+    getInformerStatus({ synced: true, status: 'expired', signalAgeSeconds: 120 }),
+    'error',
+  );
 });

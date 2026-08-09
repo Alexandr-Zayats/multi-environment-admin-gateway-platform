@@ -9,13 +9,13 @@ import (
 )
 
 type DiscoveryService struct {
-	KubernetesEnabled   bool
-	NamespaceDiscovery  *discovery.NamespaceDiscovery
-	ServiceDiscovery    *discovery.ServiceDiscovery
-	AdminUIDiscovery    *discovery.AdminUIDiscovery
-	HealthDiscovery     *discovery.HealthDiscovery
-	LastWatchdog        discovery.WatchdogOptions
-	SyncTimeout         time.Duration
+	KubernetesEnabled  bool
+	NamespaceDiscovery *discovery.NamespaceDiscovery
+	ServiceDiscovery   *discovery.ServiceDiscovery
+	AdminUIDiscovery   *discovery.AdminUIDiscovery
+	HealthDiscovery    *discovery.HealthDiscovery
+	LastWatchdog       discovery.WatchdogOptions
+	SyncTimeout        time.Duration
 }
 
 func NewDiscoveryService(cfg *config.Config, k8sClient *kubernetesclient.Client, watchdog discovery.WatchdogOptions) *DiscoveryService {
@@ -43,18 +43,18 @@ func NewDiscoveryService(cfg *config.Config, k8sClient *kubernetesclient.Client,
 		SyncTimeout:       service.SyncTimeout,
 		Logger:            nil,
 		Watchdog:          watchdog,
-		EnvironmentLookup:  func(string) bool { return false },
+		EnvironmentLookup: func(string) bool { return false },
 	})
 
 	service.AdminUIDiscovery = discovery.NewAdminUIDiscovery(k8sClient.Clientset(), discovery.AdminUIDiscoveryOptions{
 		SyncTimeout:       service.SyncTimeout,
-		EnvironmentLookup:  func(string) bool { return false },
+		EnvironmentLookup: func(string) bool { return false },
 		Watchdog:          watchdog,
 	})
 
 	service.HealthDiscovery = discovery.NewHealthDiscovery(k8sClient.Clientset(), discovery.HealthDiscoveryOptions{
 		SyncTimeout:       service.SyncTimeout,
-		EnvironmentLookup:  func(string) bool { return false },
+		EnvironmentLookup: func(string) bool { return false },
 	})
 
 	return service

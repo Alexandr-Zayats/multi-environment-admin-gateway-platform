@@ -8,8 +8,10 @@ export function rbacEmptyStateMessage(totalEnvironments, visibleEnvironments) {
   if (totalEnvironments > 0 && visibleEnvironments === 0) {
     return {
       title: 'No environments visible for your account',
-      message: 'Environments exist, but RBAC does not grant this account access to any of them. Ask an administrator to review your team mapping.',
-      guidance: 'Environment visibility is based on namespace ownership labels and your assigned teams. This is not a discovery failure.',
+      message:
+        'Environments exist, but RBAC does not grant this account access to any of them. Ask an administrator to review your team mapping.',
+      guidance:
+        'Environment visibility is based on namespace ownership labels and your assigned teams. This is not a discovery failure.',
     };
   }
 
@@ -21,9 +23,10 @@ export function rbacEmptyStateMessage(totalEnvironments, visibleEnvironments) {
 }
 
 export function rbacTroubleshootingExamples(permissions) {
-  const teams = Array.isArray(permissions?.teams) && permissions.teams.length > 0
-    ? permissions.teams.join(', ')
-    : 'none';
+  const teams =
+    Array.isArray(permissions?.teams) && permissions.teams.length > 0
+      ? permissions.teams.join(', ')
+      : 'none';
   const role = permissions?.role || 'unknown';
 
   return [

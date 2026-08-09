@@ -7,8 +7,8 @@ import (
 
 	"go.uber.org/zap"
 
-	sessionstore "github.com/Alexandr-Zayats/multi-environment-admin-gateway-platform/internal/session"
 	"github.com/Alexandr-Zayats/multi-environment-admin-gateway-platform/internal/config"
+	sessionstore "github.com/Alexandr-Zayats/multi-environment-admin-gateway-platform/internal/session"
 )
 
 // NewSessionStore initializes the configured session backend.

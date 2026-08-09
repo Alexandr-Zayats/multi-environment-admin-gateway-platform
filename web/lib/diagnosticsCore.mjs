@@ -43,13 +43,16 @@ export function getInformerStatus({
     return 'error';
   }
 
-  const warningThreshold = staleThresholdSeconds > 0 ? staleThresholdSeconds : warningThresholdSeconds;
-  const errorThreshold = errorThresholdSeconds > 0
-    ? errorThresholdSeconds
-    : Math.max(DEFAULT_INFORMER_STALE_ERROR_SECONDS, warningThreshold * 3);
-  const age = typeof signalAgeSeconds === 'number' && Number.isFinite(signalAgeSeconds)
-    ? signalAgeSeconds
-    : 0;
+  const warningThreshold =
+    staleThresholdSeconds > 0 ? staleThresholdSeconds : warningThresholdSeconds;
+  const errorThreshold =
+    errorThresholdSeconds > 0
+      ? errorThresholdSeconds
+      : Math.max(DEFAULT_INFORMER_STALE_ERROR_SECONDS, warningThreshold * 3);
+  const age =
+    typeof signalAgeSeconds === 'number' && Number.isFinite(signalAgeSeconds)
+      ? signalAgeSeconds
+      : 0;
 
   if (age > errorThreshold) {
     return 'error';
