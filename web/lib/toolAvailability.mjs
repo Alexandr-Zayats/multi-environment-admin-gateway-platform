@@ -11,12 +11,8 @@ export const routeServicesForTool = (proxyRoutes, environmentName, tool) => {
 export const hasDiscoveredToolRoute = (proxyRoutes, environmentName, tool) =>
   routeServicesForTool(proxyRoutes, environmentName, tool).length > 0;
 
-export const canLaunchRouteBackedTool = ({
-  canRead,
-  proxyRoutes,
-  environmentName,
-  tool,
-}) => Boolean(canRead) && hasDiscoveredToolRoute(proxyRoutes, environmentName, tool);
+export const canLaunchRouteBackedTool = ({ canRead, proxyRoutes, environmentName, tool }) =>
+  Boolean(canRead) && hasDiscoveredToolRoute(proxyRoutes, environmentName, tool);
 
 export const toolRouteEmptyMessage = ({ allowedByRbac, routeDiscovered }) => {
   if (allowedByRbac && !routeDiscovered) {

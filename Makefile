@@ -60,10 +60,10 @@ fmt:
 	go fmt ./...
 
 helm-template:
-	helm template gateway ./deploy/helm
+	helm template gateway ./.deploy/helm
 
 helm-lint:
-	helm lint ./deploy/helm -f ./deploy/helm/values.yaml
+	helm lint ./.deploy/helm -f ./.deploy/helm/values.yaml
 
 docker-build: docker-build-api docker-build-web
 
@@ -90,7 +90,7 @@ docker-compose-down:
 	docker compose down
 
 k8s-run:
-	helm upgrade --install admin-gateway ./deploy/helm --namespace admin-gateway --create-namespace
+	helm upgrade --install admin-gateway ./.deploy/helm --namespace admin-gateway --create-namespace
 
 k8s-stop:
 	kubectl delete namespace admin-gateway --ignore-not-found=true

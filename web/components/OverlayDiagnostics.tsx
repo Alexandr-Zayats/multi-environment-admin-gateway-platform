@@ -81,7 +81,6 @@ function warnAboutBlockingOverlays(overlays: OverlaySnapshot[]) {
   const suspicious = overlays.filter(isPointerEventsTrap);
 
   if (suspicious.length > 0) {
-    // eslint-disable-next-line no-console
     console.warn(
       '[envportal-overlay-diagnostics] Invisible overlay may intercept pointer events',
       suspicious,

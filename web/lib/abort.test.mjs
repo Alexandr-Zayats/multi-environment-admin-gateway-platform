@@ -16,5 +16,8 @@ test('route guard does not redirect on AbortError', () => {
 });
 
 test('route guard preserves fallback for non-abort errors', () => {
-  assert.equal(routeGuardRedirectTarget(new Error('diagnostics unavailable'), '/metrics'), '/metrics');
+  assert.equal(
+    routeGuardRedirectTarget(new Error('diagnostics unavailable'), '/metrics'),
+    '/metrics',
+  );
 });
