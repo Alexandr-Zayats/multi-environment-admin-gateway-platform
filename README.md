@@ -10,6 +10,12 @@ Provides on-demand web consoles for MySQL, MongoDB, Redis, PostgreSQL, RabbitMQ,
 
 It is designed as a secure self-service layer between engineering teams and environment-specific administrative tooling. Provider credentials, deployment domains and environment-specific secrets are supplied at deployment time.
 
+## Project profile
+
+Reference implementation of a Kubernetes-native platform product: one audited
+entry point for privileged operational consoles, with identity and policy
+enforced before any environment access is created.
+
 ---
 
 ## Table of contents
