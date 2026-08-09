@@ -8,8 +8,8 @@ import (
 
 	"go.uber.org/zap"
 
-	authpkg "github.com/Alexandr-Zayats/multi-environment-admin-gateway-platform/internal/auth"
 	"github.com/Alexandr-Zayats/multi-environment-admin-gateway-platform/internal/audit"
+	authpkg "github.com/Alexandr-Zayats/multi-environment-admin-gateway-platform/internal/auth"
 	"github.com/Alexandr-Zayats/multi-environment-admin-gateway-platform/internal/config"
 	rbacconfig "github.com/Alexandr-Zayats/multi-environment-admin-gateway-platform/internal/rbac"
 )

@@ -20,9 +20,9 @@ func NewHTTPServer(cfg *config.Config, handler http.Handler) *http.Server {
 	}
 
 	return &http.Server{
-		Addr:         cfg.Addr(),
-		Handler:      handler,
+		Addr:              cfg.Addr(),
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
-		IdleTimeout:  time.Minute * 2,
+		IdleTimeout:       time.Minute * 2,
 	}
 }

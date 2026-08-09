@@ -69,8 +69,8 @@ func TestKnownTools_IncludesPostgreSQL(t *testing.T) {
 func TestValidate_AdminWithPostgreSQL(t *testing.T) {
 	cfg := Config{
 		OwnershipLabelKey: "envpilot.io/team",
-	Roles: map[string]Role{
-		"admin": {AllowedTools: []string{ToolPostgreSQL}},
+		Roles: map[string]Role{
+			"admin": {AllowedTools: []string{ToolPostgreSQL}},
 		},
 		Teams: map[string]Team{
 			"platform": {Role: "admin"},

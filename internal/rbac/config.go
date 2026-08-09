@@ -10,12 +10,12 @@ import (
 )
 
 const (
-	ToolMySQL    = "mysql"
-	ToolMongoDB  = "mongodb"
-	ToolRabbitMQ = "rabbitmq"
-	ToolRedis    = "redis"
-	ToolAdminUI  = "admin-ui"
-	ToolLogs     = "logs"
+	ToolMySQL      = "mysql"
+	ToolMongoDB    = "mongodb"
+	ToolRabbitMQ   = "rabbitmq"
+	ToolRedis      = "redis"
+	ToolAdminUI    = "admin-ui"
+	ToolLogs       = "logs"
 	ToolPostgreSQL = "postgresql"
 )
 
@@ -55,12 +55,12 @@ type IdentityResolution struct {
 
 func KnownTools() map[string]struct{} {
 	return map[string]struct{}{
-		ToolMySQL:    {},
-		ToolMongoDB:  {},
-		ToolRabbitMQ: {},
-		ToolRedis:    {},
-		ToolAdminUI:  {},
-		ToolLogs:     {},
+		ToolMySQL:      {},
+		ToolMongoDB:    {},
+		ToolRabbitMQ:   {},
+		ToolRedis:      {},
+		ToolAdminUI:    {},
+		ToolLogs:       {},
 		ToolPostgreSQL: {},
 	}
 }
