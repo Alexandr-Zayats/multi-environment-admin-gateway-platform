@@ -312,7 +312,7 @@ mongoConsole:
 redisConsole:
   enabled: false
   pod_namespace: ""
-  image: "ghcr.io/joeferner/redis-commander:0.9.1"
+  image: "ghcr.io/joeferner/redis-commander:0.12.0"
   image_pull_policy: "IfNotPresent"
   redis_port: 6379
   secret_name: "redis"
